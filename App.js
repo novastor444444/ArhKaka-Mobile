@@ -61,7 +61,7 @@ export default function App(){
    const ids=po.data.map(p=>p.id);
    const mr=ids.length?await supabase.from('post_media').select('id,post_id,storage_path,media_type,mime_type,position').in('post_id',ids).order('position'):{data:[]};
    const mediaByPost={};
-   for(const m of (mr.data||[])){const signed=await supabase.storage.from('arhkaka-media').createSignedUrl(m.storage_path,259200);if(signed.data?.signedUrl){(mediaByPost[m.post_id] ||= []).push({...m,url:signed.data.signedUrl});}}
+   for(const m of (mr.data||[])){const signed=await supabase.storage.from('arhkaka-media').createSignedUrl(m.storage_path,259200);if(signed.data?.signedUrl){(mediaByPost[m.post_id] ||= []).push({...m,url:signed.data.signedUrl});}else if(signed.error){console.warn('SANA media URL error:',signed.error.message,m.storage_path);}}
    const rxByPost={},mine={};
    for(const r of (rx.data||[])){rxByPost[r.post_id]||={};rxByPost[r.post_id][r.reaction_type]=(rxByPost[r.post_id][r.reaction_type]||0)+1;if(r.user_id===uid)mine[r.post_id]=r.reaction_type;}
    setReactionByPost(mine);
@@ -171,27 +171,53 @@ export default function App(){
  async function publish(){
   if(!draft.trim()&&!selectedMedia.length)return;
   if(!supabase||!session){Alert.alert('يلزم تسجيل الدخول');return;}
-  setUploading(true);const uploaded=[];
+  setUploading(true);
+  const uploaded=[];
+  let currentStage='تجهيز الملفات';
+  let postId=null;
   try{
    for(let i=0;i<selectedMedia.length;i++){
-    const asset=selectedMedia[i],ext=(asset.fileName||asset.uri.split('?')[0].split('/').pop()||'media').split('.').pop().toLowerCase();
-    const mime=asset.mimeType||(asset.kind==='video'?(ext==='mov'?'video/quicktime':'video/mp4'):(ext==='png'?'image/png':ext==='webp'?'image/webp':'image/jpeg'));
-    const path=session.user.id+'/'+Date.now()+'_'+i+'.'+(ext.length<6?ext:(asset.kind==='video'?'mp4':'jpg'));
-    const blob=await (await fetch(asset.uri)).blob();
-    const {error}=await supabase.storage.from('arhkaka-media').upload(path,blob,{contentType:mime,upsert:false});
-    if(error)throw error;
-    uploaded.push({storage_path:path,media_type:asset.kind,mime_type:mime,byte_size:asset.fileSize||null,position:i});
+    const asset=selectedMedia[i];
+    currentStage=asset.kind==='video'?'رفع الفيديو':'رفع الصورة';
+    const fileName=(asset.fileName||asset.uri?.split('?')[0]?.split('/').pop()||'').toLowerCase();
+    const sourceExt=fileName.includes('.')?fileName.split('.').pop():'';
+    const sourceMime=(asset.mimeType||'').toLowerCase();
+    const mime=sourceMime || (asset.kind==='video'
+      ?(sourceExt==='mov'?'video/quicktime':'video/mp4')
+      :(sourceExt==='png'?'image/png':sourceExt==='webp'?'image/webp':'image/jpeg'));
+    const extension=mime==='image/png'?'png':mime==='image/webp'?'webp':mime==='video/quicktime'?'mov':mime==='video/mp4'?'mp4':mime==='image/jpeg'?'jpg':'';
+    const allowed=['image/jpeg','image/png','image/webp','video/mp4','video/quicktime'];
+    if(!allowed.includes(mime))throw new Error('نوع الملف غير مدعوم ('+(mime||'غير معروف')+'). اختر صورة JPG أو PNG أو WEBP أو فيديو MP4 أو MOV.');
+    if((asset.fileSize||0)>100*1024*1024)throw new Error('حجم الملف أكبر من 100 ميجابايت.');
+    if(!asset.uri)throw new Error('تعذر الوصول إلى الملف المختار من الهاتف. أعد اختياره من المعرض.');
+    const response=await fetch(asset.uri);
+    const fileData=await response.arrayBuffer();
+    if(!fileData||fileData.byteLength===0)throw new Error('الملف المختار فارغ أو تعذر قراءته من الهاتف.');
+    if(fileData.byteLength>100*1024*1024)throw new Error('حجم الملف أكبر من 100 ميجابايت.');
+    const path=session.user.id+'/'+Date.now().toString(36)+'_'+i+'.'+extension;
+    const {error:uploadError}=await supabase.storage.from('arhkaka-media').upload(path,fileData,{contentType:mime,upsert:false});
+    if(uploadError)throw new Error('فشل رفع الملف إلى التخزين: '+uploadError.message);
+    uploaded.push({storage_path:path,media_type:asset.kind,mime_type:mime,byte_size:fileData.byteLength,position:i});
    }
+   currentStage='حفظ المنشور';
    const {data:post,error:postError}=await supabase.from('posts').insert({user_id:session.user.id,body:draft.trim()||' '}).select('id,user_id,body,created_at').single();
-   if(postError)throw postError;
+   if(postError)throw new Error('تم تجهيز الوسائط لكن تعذر حفظ المنشور: '+postError.message);
+   postId=post.id;
    if(uploaded.length){
+    currentStage='ربط الصور والفيديوهات بالمنشور';
     const {error:mediaError}=await supabase.from('post_media').insert(uploaded.map(m=>({post_id:post.id,owner_id:session.user.id,...m})));
-    if(mediaError){await supabase.from('posts').delete().eq('id',post.id);throw mediaError;}
+    if(mediaError)throw new Error('تم رفع الملف لكن تعذر ربطه بالمنشور: '+mediaError.message);
    }
-   setDraft('');setSelectedMedia([]);await loadData();Alert.alert('تم النشر','تم نشر منشورك بنجاح.');
+   setDraft('');setSelectedMedia([]);
+   currentStage='تحديث الصفحة';
+   await loadData();
+   Alert.alert('تم النشر','تم نشر منشورك ووسائطه بنجاح.');
   }catch(e){
+   if(postId)await supabase.from('posts').delete().eq('id',postId);
    if(uploaded.length)await supabase.storage.from('arhkaka-media').remove(uploaded.map(m=>m.storage_path));
-   Alert.alert('تعذر النشر',e.message||'تأكد من الاتصال بالإنترنت وحاول مرة أخرى.');
+   const detail=e?.message||'خطأ غير معروف';
+   const hint=/bucket|not found/i.test(detail)?'\n\nتأكد من إنشاء bucket باسم arhkaka-media وتشغيل ملف supabase/storage.sql.':/row-level security|permission|unauthorized|403/i.test(detail)?'\n\nيبدو أن صلاحيات التخزين أو قاعدة البيانات غير مطبقة. شغّل ملف supabase/storage.sql وسياسات post_media في Supabase.':/network|fetch|timeout|offline/i.test(detail)?'\n\nتحقق من اتصال الإنترنت ثم أعد المحاولة.':'';
+   Alert.alert('تعذر النشر أثناء: '+currentStage,detail+hint);
   }finally{setUploading(false);}
  }
  const REACTION_OPTIONS=[{key:'heart',emoji:'❤️'},{key:'laugh',emoji:'😂'},{key:'angry',emoji:'😡'},{key:'cry',emoji:'😢'},{key:'like',emoji:'👍'}];
