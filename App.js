@@ -4,7 +4,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import { supabase, isSupabaseConfigured } from './src/lib/supabase';
 
-function VideoMedia({item}){const player=useVideoPlayer(item.url,p=>{p.loop=false;});return <VideoView player={player} style={{width:'100%',height:250,backgroundColor:'#111',borderRadius:8,marginTop:10}} allowsFullscreen nativeControls/>;}\nfunction MediaItem({item}){if(item.media_type==='image')return <Image source={{uri:item.url}} style={{width:'100%',height:250,borderRadius:8,marginTop:10}} resizeMode="cover"/>;return <VideoMedia item={item}/>;}
+function VideoMedia({item}){const player=useVideoPlayer(item.url,p=>{p.loop=false;});return <VideoView player={player} style={{width:'100%',height:250,backgroundColor:'#111',borderRadius:8,marginTop:10}} allowsFullscreen nativeControls/>;}
+function MediaItem({item}){if(item.media_type==='image')return <Image source={{uri:item.url}} style={{width:'100%',height:250,borderRadius:8,marginTop:10}} resizeMode="cover"/>;return <VideoMedia item={item}/>;}
 const BLUE='#1877F2', DARK='#172B4D', BG='#F0F2F5', WHITE='#FFFFFF', MUTED='#65676B', LINE='#E4E6EB', GREEN='#31A24C';
 export default function App(){
  const [session,setSession]=useState(null),[boot,setBoot]=useState(true),[mode,setMode]=useState('login'),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[fullName,setFullName]=useState(''),[username,setUsername]=useState(''),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
