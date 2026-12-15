@@ -30,7 +30,7 @@ grant select,insert,update,delete on public.post_reactions to authenticated;
 -- Notify the post owner when another member reacts.
 create or replace function public.notify_post_reaction()
 returns trigger language plpgsql security definer set search_path = ''
-as $
+as $$
 declare
   recipient uuid;
   actor_name text;
@@ -51,17 +51,17 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 drop trigger if exists notify_post_reaction_insert on public.post_reactions;
 create trigger notify_post_reaction_insert after insert or update on public.post_reactions
 for each row execute function public.notify_post_reaction();
 
 -- Enable realtime delivery when the Supabase project uses the standard publication.
-do $
+do $$
 begin
   if exists(select 1 from pg_publication where pubname='supabase_realtime')
      and not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='post_reactions') then
     alter publication supabase_realtime add table public.post_reactions;
   end if;
-end $;
+end $$;
 commit;
