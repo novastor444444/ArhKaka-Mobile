@@ -166,20 +166,20 @@ for delete to authenticated using (auth.uid() = follower_id);
 
 create or replace function public.is_conversation_member(target_conversation uuid, target_user uuid)
 returns boolean language sql stable security definer set search_path = ''
-as $
+as $$
   select exists(
     select 1 from public.conversation_members cm
     where cm.conversation_id = target_conversation and cm.user_id = target_user
   );
-$;
+$$;
 create or replace function public.is_conversation_creator(target_conversation uuid, target_user uuid)
 returns boolean language sql stable security definer set search_path = ''
-as $
+as $$
   select exists(
     select 1 from public.conversations c
     where c.id = target_conversation and c.created_by = target_user
   );
-$;
+$$;
 
 create policy "Conversation members can view conversations" on public.conversations
 for select to authenticated using (public.is_conversation_member(id, auth.uid()));
@@ -218,7 +218,7 @@ for select to authenticated using (reporter_id = auth.uid());
 -- Materialize an accepted request as a friendship edge.
 create or replace function public.materialize_accepted_friendship()
 returns trigger language plpgsql security definer set search_path = ''
-as $
+as $$
 begin
   if new.status = 'accepted' and old.status is distinct from 'accepted' then
     insert into public.friendships(user_low,user_high)
@@ -229,7 +229,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 drop trigger if exists friend_request_accepted on public.friend_requests;
 create trigger friend_request_accepted
 after update of status on public.friend_requests
