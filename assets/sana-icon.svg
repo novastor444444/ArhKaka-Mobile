@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
 <defs>
+ <clipPath id="sudanClip"><path d="M485 285 L600 300 L648 350 L640 435 L615 485 L580 535 L520 555 L475 520 L452 455 L458 375 L470 320 Z"/></clipPath>
  <radialGradient id="bg"><stop stop-color="#174DA6"/><stop offset=".72" stop-color="#071B49"/><stop offset="1" stop-color="#02091F"/></radialGradient>
  <radialGradient id="earth" cx="35%" cy="30%"><stop stop-color="#66D8FF"/><stop offset=".38" stop-color="#1769C9"/><stop offset="1" stop-color="#03143C"/></radialGradient>
  <linearGradient id="gold" x2="1" y2="1"><stop stop-color="#FFF4A8"/><stop offset=".35" stop-color="#FFD34D"/><stop offset=".7" stop-color="#C27A00"/><stop offset="1" stop-color="#FFF0A0"/></linearGradient>
@@ -11,6 +12,15 @@
 <path d="M330 260l95-50 72 22 36 62-38 43-4 60-74 28-44 76-68-18-42-80 29-79z" fill="#D5C28A" opacity=".95"/>
 <path d="M520 320l95-60 115 38 35 88-50 72-72 5-44 75-80-38-30-95z" fill="#D8C18A" opacity=".92"/>
 <path d="M375 520l60-18 62 50 30 104-48 72-83-48-45-92z" fill="#D7C38D" opacity=".9"/>
+ 
+<!-- Sudan, highlighted in the national flag colors -->
+<g clip-path="url(#sudanClip)">
+ <rect x="440" y="270" width="230" height="300" fill="#D71920"/>
+ <rect x="440" y="370" width="230" height="100" fill="#FFFFFF"/>
+ <rect x="440" y="470" width="230" height="110" fill="#050505"/>
+ <path d="M440 270 L545 420 L440 570 Z" fill="#007A3D"/>
+</g>
+<path d="M485 285 L600 300 L648 350 L640 435 L615 485 L580 535 L520 555 L475 520 L452 455 L458 375 L470 320 Z" fill="none" stroke="#FFF4C2" stroke-width="12" stroke-linejoin="round" filter="url(#glow)"/>
 <ellipse cx="512" cy="610" rx="390" ry="145" transform="rotate(-13 512 610)" fill="none" stroke="url(#gold)" stroke-width="42" filter="url(#glow)"/>
 <g fill="url(#gold)" stroke="#FFF2A0" stroke-width="9">
  <circle cx="355" cy="615" r="55"/><path d="M255 820q12-145 100-145t100 145z"/>
