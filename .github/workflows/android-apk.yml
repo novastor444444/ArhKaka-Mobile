@@ -7,6 +7,7 @@ on:
       - 'App.js'
       - 'app.json'
       - 'package.json'
+      - 'babel.config.js'
       - '.github/workflows/android-apk.yml'
 jobs:
   build:
@@ -16,7 +17,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
       - run: npm install
       - run: npx expo prebuild --platform android --no-install
       - name: Build release APK
