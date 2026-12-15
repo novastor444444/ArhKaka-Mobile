@@ -6,6 +6,7 @@ on:
     paths:
       - 'App.js'
       - 'app.json'
+      - 'assets/sana-icon.svg'
       - 'package.json'
       - 'babel.config.js'
       - '.github/workflows/android-apk.yml'
