@@ -215,6 +215,26 @@ for insert to authenticated with check (reporter_id = auth.uid());
 create policy "Users view reports they submitted" on public.reports
 for select to authenticated using (reporter_id = auth.uid());
 
+-- Materialize an accepted request as a friendship edge.
+create or replace function public.materialize_accepted_friendship()
+returns trigger language plpgsql security definer set search_path = ''
+as $
+begin
+  if new.status = 'accepted' and old.status is distinct from 'accepted' then
+    insert into public.friendships(user_low,user_high)
+    values (least(new.sender_id,new.receiver_id), greatest(new.sender_id,new.receiver_id))
+    on conflict do nothing;
+    insert into public.notifications(recipient_id,actor_id,kind,entity_id,body)
+    values (new.sender_id,new.receiver_id,'friend_accepted',new.id,'تم قبول طلب الصداقة.');
+  end if;
+  return new;
+end;
+$;
+drop trigger if exists friend_request_accepted on public.friend_requests;
+create trigger friend_request_accepted
+after update of status on public.friend_requests
+for each row execute function public.materialize_accepted_friendship();
+
 -- Ensure the public schema tables are available to the authenticated API role.
 grant select, insert, update, delete on public.post_media, public.friendships, public.followers,
   public.conversations, public.conversation_members, public.messages, public.notifications,
