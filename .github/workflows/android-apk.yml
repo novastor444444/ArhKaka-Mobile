@@ -25,6 +25,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: npm install
+      - name: Render app icon
+        run: convert assets/sana-icon.svg -resize 1024x1024 assets/sana-icon.png
       - run: npx expo prebuild --platform android --no-install
       - name: Build release APK
         working-directory: android
