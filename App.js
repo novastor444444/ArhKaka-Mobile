@@ -16,7 +16,7 @@ export default function App(){
  async function loadData(){
   if(!supabase||!session?.user)return;
   const uid=session.user.id;
-  const [pr,po,li,fr,pe,fo,sv]=await Promise.all([
+  const [pr,po,li,fr,pe,fo,sv,cm,nr]=await Promise.all([
    supabase.from('profiles').select('*').eq('id',uid).maybeSingle(),
    supabase.from('posts').select('id,user_id,body,created_at,profiles(display_name,username),likes(count),comments(count)').order('created_at',{ascending:false}).limit(50),
    supabase.from('likes').select('post_id').eq('user_id',uid),
