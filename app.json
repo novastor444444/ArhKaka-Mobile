@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "أرحكاكا",
-    "slug": "arhkaka",
-    "version": "1.1.0",
+    "name": "سَنا سودان",
+    "slug": "sana-sudan",
+    "version": "1.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
@@ -11,7 +11,7 @@
     },
     "android": {
       "package": "com.arhkaka.social",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#102A43"
       }
@@ -23,8 +23,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "اسمح لأرحكاكا بالوصول إلى صورك لاختيارها ونشرها.",
-          "videosPermission": "اسمح لأرحكاكا بالوصول إلى فيديوهاتك لاختيارها ونشرها."
+          "photosPermission": "اسمح لسَنا سودان بالوصول إلى صورك لاختيارها ونشرها.",
+          "videosPermission": "اسمح لسَنا سودان بالوصول إلى فيديوهاتك لاختيارها ونشرها."
         }
       ],
       [
