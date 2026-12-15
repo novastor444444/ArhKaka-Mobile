@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+ <radialGradient id="bg"><stop stop-color="#174DA6"/><stop offset=".72" stop-color="#071B49"/><stop offset="1" stop-color="#02091F"/></radialGradient>
+ <radialGradient id="earth" cx="35%" cy="30%"><stop stop-color="#66D8FF"/><stop offset=".38" stop-color="#1769C9"/><stop offset="1" stop-color="#03143C"/></radialGradient>
+ <linearGradient id="gold" x2="1" y2="1"><stop stop-color="#FFF4A8"/><stop offset=".35" stop-color="#FFD34D"/><stop offset=".7" stop-color="#C27A00"/><stop offset="1" stop-color="#FFF0A0"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="16" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1024" height="1024" rx="220" fill="url(#bg)"/>
+<g fill="none" stroke="#42BFFF" opacity=".75"><path d="M80 300 Q512 -70 944 300"/><path d="M55 710 Q512 1060 969 710"/></g>
+<circle cx="512" cy="440" r="315" fill="url(#earth)" stroke="#8BE9FF" stroke-width="15" filter="url(#glow)"/>
+<path d="M330 260l95-50 72 22 36 62-38 43-4 60-74 28-44 76-68-18-42-80 29-79z" fill="#D5C28A" opacity=".95"/>
+<path d="M520 320l95-60 115 38 35 88-50 72-72 5-44 75-80-38-30-95z" fill="#D8C18A" opacity=".92"/>
+<path d="M375 520l60-18 62 50 30 104-48 72-83-48-45-92z" fill="#D7C38D" opacity=".9"/>
+<ellipse cx="512" cy="610" rx="390" ry="145" transform="rotate(-13 512 610)" fill="none" stroke="url(#gold)" stroke-width="42" filter="url(#glow)"/>
+<g fill="url(#gold)" stroke="#FFF2A0" stroke-width="9">
+ <circle cx="355" cy="615" r="55"/><path d="M255 820q12-145 100-145t100 145z"/>
+ <circle cx="512" cy="570" r="70"/><path d="M390 850q12-185 122-185t122 185z"/>
+ <circle cx="669" cy="615" r="55"/><path d="M569 820q12-145 100-145t100 145z"/>
+</g>
+<path d="M100 900 Q512 810 924 900" fill="none" stroke="url(#gold)" stroke-width="30" stroke-linecap="round"/>
+</svg>
