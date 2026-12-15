@@ -19,8 +19,9 @@ After running `supabase/schema.sql`, run these files once, in this order:
 1. `supabase/migrations/20261215_core_social.sql` — adds audience-aware posts, media metadata, friendships, follows, conversations, messages, notifications, blocks, and reports with row-level security.
 2. `supabase/migrations/20261215_saved_posts.sql` — enables saved posts.
 3. `supabase/migrations/20261215_admin_console.sql` — creates the admin roles, feedback, settings, pages, and groups foundation.
-4. `supabase/migrations/20261215_social_notifications.sql` — generates notifications for likes, comments, follows, friend requests, and direct messages.
-5. `supabase/storage.sql` — creates the private `arhkaka-media` storage bucket and access policies.
+4. `supabase/migrations/20261215_post_reactions.sql` — enables the five reactions, counts, owner notifications, and live reaction events.
+5. `supabase/migrations/20261215_social_notifications.sql` — generates notifications for likes, comments, follows, friend requests, and direct messages.
+6. `supabase/storage.sql` — creates the private `arhkaka-media` storage bucket and access policies.
 
 Run each SQL file in Supabase Dashboard > SQL Editor. The migration is additive but its policy creation is intended to be run once on a database that has the original schema applied. Do not run it repeatedly without checking existing policies.
 
