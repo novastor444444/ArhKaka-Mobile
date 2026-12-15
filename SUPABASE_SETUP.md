@@ -17,12 +17,15 @@ Until the project URL/key and email provider are configured, real sign-up, verif
 After running `supabase/schema.sql`, run these files once, in this order:
 
 1. `supabase/migrations/20261215_core_social.sql` — adds audience-aware posts, media metadata, friendships, follows, conversations, messages, notifications, blocks, and reports with row-level security.
-2. `supabase/storage.sql` — creates the private `arhkaka-media` storage bucket and access policies.
+2. `supabase/migrations/20261215_saved_posts.sql` — enables saved posts.
+3. `supabase/migrations/20261215_admin_console.sql` — creates the admin roles, feedback, settings, pages, and groups foundation.
+4. `supabase/migrations/20261215_social_notifications.sql` — generates notifications for likes, comments, follows, friend requests, and direct messages.
+5. `supabase/storage.sql` — creates the private `arhkaka-media` storage bucket and access policies.
 
 Run each SQL file in Supabase Dashboard > SQL Editor. The migration is additive but its policy creation is intended to be run once on a database that has the original schema applied. Do not run it repeatedly without checking existing policies.
 
 ## Current implementation status
 
-The database additions are groundwork, not a claim that every screen is connected. The current mobile UI still contains placeholder people and suggested posts, and chat, video, push notifications, page/group management, admin tools, and reward administration are not complete. Do not treat these as production features until their client flows, authorization rules, and device tests are implemented.
+The app now includes client screens for direct text conversations, friend-request acceptance/decline, and in-app notifications. These features depend on the SQL migrations above being applied. Video discovery, push notifications, full page/group management, complete admin operations, and reward administration are still future work. Do not treat any feature as production-ready until authorization rules and multi-account device tests are complete.
 
 For production, configure SMTP, review RLS with test accounts, configure storage limits and moderation, and test with at least two independent user accounts. Never share the Supabase service-role key.
