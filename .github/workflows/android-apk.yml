@@ -10,6 +10,9 @@ on:
       - 'package.json'
       - 'babel.config.js'
       - '.github/workflows/android-apk.yml'
+concurrency:
+  group: sana-sudan-android-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -33,6 +36,8 @@ jobs:
       - name: Render app icon
         run: rsvg-convert -w 1024 -h 1024 assets/sana-icon.svg -o assets/sana-icon.png
       - run: npx expo prebuild --platform android --no-install
+      - name: Validate Android JavaScript bundle
+        run: npx expo export --platform android --output-dir dist-check
       - name: Build release APK
         working-directory: android
         run: |
