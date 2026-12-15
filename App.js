@@ -134,7 +134,9 @@ export default function App(){
   if(n.is_read)return;
   const {error}=await supabase.from('notifications').update({is_read:true}).eq('id',n.id);
   if(error){Alert.alert('تعذر تحديث الإشعار',error.message);return;}
-  setNotifications(current=>cur async function authAction(){
+  setNotifications(current=>current.map(item=>item.id===n.id?{...item,is_read:true}:item));
+ }
+ async function authAction(){
   if(!isSupabaseConfigured){Alert.alert('الربط غير مكتمل','لازم نربط مشروع Supabase ونضبط البريد الإلكتروني أولاً.');return;}
   setBusy(true);setNotice('');
   try{
@@ -169,8 +171,6 @@ export default function App(){
   setBusy(true);
   try{const {error}=await supabase.auth.resend({type:'signup',email:email.trim()});if(error)throw error;Alert.alert('تم الإرسال','راجع بريدك الإلكتروني للحصول على رمز جديد.');}
   catch(e){Alert.alert('تعذر إرسال الرمز',e.message||'حاول مرة أخرى بعد قليل.');}
-  finally{setBusy(false);}
- }طأ، حاول مرة أخرى.');}
   finally{setBusy(false);}
  }
  async function chooseMedia(kind){
