@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { SafeAreaView, View, Text, TextInput, ScrollView, TouchableOpacity, StatusBar, StyleSheet, Alert, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import { SafeAreaView, View, Text, TextInput, ScrollView, TouchableOpacity, StatusBar, StyleSheet, Alert, ActivityIndicator, KeyboardAvoidingView, Platform, Image } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { VideoView, useVideoPlayer } from 'expo-video';
 import { supabase, isSupabaseConfigured } from './src/lib/supabase';
 
+function MediaItem({item}){const player=useVideoPlayer(item.url,p=>{p.loop=false;});if(item.media_type==='image')return <Image source={{uri:item.url}} style={{width:'100%',height:250,borderRadius:8,marginTop:10}} resizeMode="cover"/>;return <VideoView player={player} style={{width:'100%',height:250,backgroundColor:'#111',borderRadius:8,marginTop:10}} allowsFullscreen allowsPictureInPicture nativeControls/>;}
 const BLUE='#1877F2', DARK='#172B4D', BG='#F0F2F5', WHITE='#FFFFFF', MUTED='#65676B', LINE='#E4E6EB', GREEN='#31A24C';
 export default function App(){
  const [session,setSession]=useState(null),[boot,setBoot]=useState(true),[mode,setMode]=useState('login'),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[fullName,setFullName]=useState(''),[username,setUsername]=useState(''),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
- const [tab,setTab]=useState('الرئيسية'),[posts,setPosts]=useState([]),[draft,setDraft]=useState(''),[profile,setProfile]=useState(null),[editName,setEditName]=useState(''),[editBio,setEditBio]=useState(''),[commentFor,setCommentFor]=useState(null),[commentText,setCommentText]=useState(''),[comments,setComments]=useState({}),[liked,setLiked]=useState([]),[requests,setRequests]=useState([]),[people,setPeople]=useState([]);
+ const [tab,setTab]=useState('الرئيسية'),[posts,setPosts]=useState([]),[draft,setDraft]=useState(''),[selectedMedia,setSelectedMedia]=useState([]),[uploading,setUploading]=useState(false),[profile,setProfile]=useState(null),[editName,setEditName]=useState(''),[editBio,setEditBio]=useState(''),[commentFor,setCommentFor]=useState(null),[commentText,setCommentText]=useState(''),[comments,setComments]=useState({}),[liked,setLiked]=useState([]),[requests,setRequests]=useState([]),[people,setPeople]=useState([]);
  useEffect(()=>{if(!supabase){setBoot(false);return;}supabase.auth.getSession().then(({data})=>{setSession(data.session);setBoot(false);}).catch(()=>setBoot(false));const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,s)=>setSession(s));return()=>subscription.unsubscribe();},[]);
  useEffect(()=>{if(session)loadData();},[session]);
  async function loadData(){
@@ -19,7 +22,13 @@ export default function App(){
    supabase.from('profiles').select('id,display_name,username').neq('id',uid).order('created_at',{ascending:false}).limit(30)
   ]);
   if(pr.data){setProfile(pr.data);setEditName(pr.data.display_name||'');setEditBio(pr.data.bio||'');}
-  if(po.data)setPosts(po.data.map(p=>({id:p.id,user_id:p.user_id,name:p.profiles?.display_name||'عضو أرحكاكا',handle:p.profiles?.username?'@'+p.profiles.username:'',body:p.body,likes:p.likes?.[0]?.count||0,comments:p.comments?.[0]?.count||0,time:new Date(p.created_at).toLocaleDateString('ar')})));
+  if(po.data){
+   const ids=po.data.map(p=>p.id);
+   const mr=ids.length?await supabase.from('post_media').select('id,post_id,storage_path,media_type,mime_type,position').in('post_id',ids).order('position'):{data:[]};
+   const mediaByPost={};
+   for(const m of (mr.data||[])){const signed=await supabase.storage.from('arhkaka-media').createSignedUrl(m.storage_path,259200);if(signed.data?.signedUrl){(mediaByPost[m.post_id] ||= []).push({...m,url:signed.data.signedUrl});}}
+   setPosts(po.data.map(p=>({id:p.id,user_id:p.user_id,name:p.profiles?.display_name||'عضو أرحكاكا',handle:p.profiles?.username?'@'+p.profiles.username:'',body:p.body,media:mediaByPost[p.id]||[],likes:p.likes?.[0]?.count||0,comments:p.comments?.[0]?.count||0,time:new Date(p.created_at).toLocaleDateString('ar')})));
+  }
   if(li.data)setLiked(li.data.map(x=>x.post_id));
   if(fr.data)setRequests(fr.data);
   if(pe.data)setPeople(pe.data);
@@ -44,12 +53,43 @@ export default function App(){
   }catch(e){Alert.alert('تعذر إكمال العملية',e.message||'حصل خطأ، حاول مرة أخرى.');}
   finally{setBusy(false);}
  }
+ async function chooseMedia(kind){
+  try{
+   const permission=await ImagePicker.requestMediaLibraryPermissionsAsync();
+   if(!permission.granted){Alert.alert('إذن الصور','اسمح للتطبيق بالوصول إلى الصور والفيديوهات من إعدادات الهاتف.');return;}
+   const result=await ImagePicker.launchImageLibraryAsync({mediaTypes:kind==='image'?['images']:['videos'],allowsMultipleSelection:true,selectionLimit:4,quality:0.8,videoMaxDuration:90});
+   if(result.canceled)return;
+   const incoming=result.assets||[];
+   if(incoming.length+selectedMedia.length>4){Alert.alert('حد الملفات','يمكنك إضافة 4 ملفات كحد أقصى للمنشور.');return;}
+   if(incoming.some(a=>a.fileSize&&a.fileSize>100*1024*1024)){Alert.alert('حجم الملف','حجم الملف أكبر من الحد المسموح به (100 ميجابايت).');return;}
+   setSelectedMedia(current=>[...current,...incoming.map(a=>({...a,kind:a.type==='video'?'video':'image'}))]);
+  }catch(e){Alert.alert('تعذر فتح المعرض',e.message||'حاول مرة أخرى.');}
+ }
  async function publish(){
-  if(!draft.trim())return;
+  if(!draft.trim()&&!selectedMedia.length)return;
   if(!supabase||!session){Alert.alert('يلزم تسجيل الدخول');return;}
-  const {data,error}=await supabase.from('posts').insert({user_id:session.user.id,body:draft.trim()}).select('id,user_id,body,created_at').single();
-  if(error){Alert.alert('تعذر النشر',error.message);return;}
-  setPosts([{...data,name:profile?.display_name||'أنا',handle:'',likes:0,comments:0,time:'الآن'},...posts]);setDraft('');
+  setUploading(true);const uploaded=[];
+  try{
+   for(let i=0;i<selectedMedia.length;i++){
+    const asset=selectedMedia[i],ext=(asset.fileName||asset.uri.split('?')[0].split('/').pop()||'media').split('.').pop().toLowerCase();
+    const mime=asset.mimeType||(asset.kind==='video'?(ext==='mov'?'video/quicktime':'video/mp4'):(ext==='png'?'image/png':ext==='webp'?'image/webp':'image/jpeg'));
+    const path=session.user.id+'/'+Date.now()+'_'+i+'.'+(ext.length<6?ext:(asset.kind==='video'?'mp4':'jpg'));
+    const blob=await (await fetch(asset.uri)).blob();
+    const {error}=await supabase.storage.from('arhkaka-media').upload(path,blob,{contentType:mime,upsert:false});
+    if(error)throw error;
+    uploaded.push({storage_path:path,media_type:asset.kind,mime_type:mime,byte_size:asset.fileSize||null,position:i});
+   }
+   const {data:post,error:postError}=await supabase.from('posts').insert({user_id:session.user.id,body:draft.trim()||' '}).select('id,user_id,body,created_at').single();
+   if(postError)throw postError;
+   if(uploaded.length){
+    const {error:mediaError}=await supabase.from('post_media').insert(uploaded.map(m=>({post_id:post.id,owner_id:session.user.id,...m})));
+    if(mediaError){await supabase.from('posts').delete().eq('id',post.id);throw mediaError;}
+   }
+   setDraft('');setSelectedMedia([]);await loadData();Alert.alert('تم النشر','تم نشر منشورك بنجاح.');
+  }catch(e){
+   if(uploaded.length)await supabase.storage.from('arhkaka-media').remove(uploaded.map(m=>m.storage_path));
+   Alert.alert('تعذر النشر',e.message||'تأكد من الاتصال بالإنترنت وحاول مرة أخرى.');
+  }finally{setUploading(false);}
  }
  async function likePost(p){
   if(String(p.id).startsWith('s')){Alert.alert('منشور مقترح','الإعجاب الحقيقي يتوفر بعد نشر المنشورات في قاعدة البيانات.');return;}
@@ -78,14 +118,14 @@ export default function App(){
   Alert.alert('تم الإرسال','أرسلنا طلب الصداقة إلى '+(person.display_name||'المستخدم')+'.');
  }
  const Avatar=({letter='أ',size=42})=><View style={{width:size,height:size,borderRadius:size/2,backgroundColor:'#DCEBFA',alignItems:'center',justifyContent:'center'}}><Text style={{color:BLUE,fontSize:size*.48,fontWeight:'bold'}}>{letter}</Text></View>;
- const Post=({p})=><View key={p.id} style={s.post}><View style={s.postHead}><Avatar letter={(p.name||'ع').slice(0,1)}/><View style={{flex:1}}><Text style={s.postName}>{p.name}</Text><Text style={s.meta}>{p.handle} {p.time?'· '+p.time:''} · 🌐</Text></View><Text style={s.more}>•••</Text></View>{p.tag?<Text style={s.suggested}>✦ {p.tag}</Text>:null}<Text style={s.postBody}>{p.body}</Text><View style={s.countRow}><Text style={s.meta}>👍 {p.likes||0} إعجاب · {p.comments||0} تعليق</Text><Text style={s.meta}>مشاهدات</Text></View><View style={s.postActions}><TouchableOpacity onPress={()=>likePost(p)}><Text style={[s.action,liked.includes(p.id)&&{color:BLUE}]}>👍 إعجاب</Text></TouchableOpacity><TouchableOpacity onPress={()=>setCommentFor(p.id)}><Text style={s.action}>💬 تعليق</Text></TouchableOpacity><TouchableOpacity onPress={()=>Alert.alert('مشاركة','المشاركة ستتوفر في التحديث القادم.')}><Text style={s.action}>↗ مشاركة</Text></TouchableOpacity></View>{(comments[p.id]||[]).map((c,i)=><Text key={i} style={s.commentLine}>💬 {c}</Text>)}</View>;
+ const Post=({p})=><View key={p.id} style={s.post}><View style={s.postHead}><Avatar letter={(p.name||'ع').slice(0,1)}/><View style={{flex:1}}><Text style={s.postName}>{p.name}</Text><Text style={s.meta}>{p.handle} {p.time?'· '+p.time:''} · 🌐</Text></View><Text style={s.more}>•••</Text></View>{p.tag?<Text style={s.suggested}>✦ {p.tag}</Text>:null}<Text style={s.postBody}>{p.body?.trim()}</Text>{p.media?.map(item=><MediaItem key={item.id} item={item}/>)}<View style={s.countRow}><Text style={s.meta}>👍 {p.likes||0} إعجاب · {p.comments||0} تعليق</Text><Text style={s.meta}>مشاهدات</Text></View><View style={s.postActions}><TouchableOpacity onPress={()=>likePost(p)}><Text style={[s.action,liked.includes(p.id)&&{color:BLUE}]}>👍 إعجاب</Text></TouchableOpacity><TouchableOpacity onPress={()=>setCommentFor(p.id)}><Text style={s.action}>💬 تعليق</Text></TouchableOpacity><TouchableOpacity onPress={()=>Alert.alert('مشاركة','المشاركة ستتوفر في التحديث القادم.')}><Text style={s.action}>↗ مشاركة</Text></TouchableOpacity></View>{(comments[p.id]||[]).map((c,i)=><Text key={i} style={s.commentLine}>💬 {c}</Text>)}</View>;
  const header=<View style={s.top}><Text style={s.logo}>أرحكاكا</Text><View style={s.topActions}><TouchableOpacity style={s.roundAction} onPress={()=>Alert.alert('بحث','البحث عن الأشخاص والمنشورات قيد التجهيز.')}><Text style={s.topIcon}>⌕</Text></TouchableOpacity><TouchableOpacity style={s.roundAction} onPress={()=>Alert.alert('الإشعارات','ستظهر إشعاراتك هنا بعد ربطها.')}><Text style={s.topIcon}>♧</Text></TouchableOpacity><TouchableOpacity style={s.roundAction} onPress={()=>setTab('الملف الشخصي')}><Text style={s.topIcon}>●</Text></TouchableOpacity></View></View>;
  const nav=[['الرئيسية','⌂'],['الأصدقاء','♧'],['الفيديو','▷'],['الإشعارات','♢'],['الملف الشخصي','●']];
  if(boot)return <SafeAreaView style={s.center}><ActivityIndicator size="large" color={BLUE}/><Text style={s.meta}>جاري فتح أرحكاكا...</Text></SafeAreaView>;
  if(!session)return <SafeAreaView style={s.safe}><StatusBar backgroundColor={BLUE} barStyle="light-content"/><View style={s.authTop}><Text style={s.authLogo}>أرحكاكا</Text><Text style={s.authTag}>هيا بنا نتواصل</Text></View><KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} style={{flex:1}}><ScrollView contentContainerStyle={s.authWrap}><View style={s.authCard}><Text style={s.authTitle}>{mode==='signup'?'إنشاء حساب جديد':mode==='reset'?'استعادة كلمة المرور':'مرحباً بعودتك'}</Text><Text style={s.authSub}>{mode==='signup'?'انضم لمجتمع أرحكاكا':'سجّل دخولك لمتابعة مجتمعك'}</Text>{mode==='signup'?<><TextInput style={s.field} placeholder="الاسم الكامل" value={fullName} onChangeText={setFullName}/><TextInput style={s.field} placeholder="اسم المستخدم (اختياري)" value={username} onChangeText={setUsername} autoCapitalize="none"/></>:null}<TextInput style={s.field} placeholder="البريد الإلكتروني" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none"/>{mode!=='reset'?<TextInput style={s.field} placeholder="كلمة المرور (8 أحرف على الأقل)" value={password} onChangeText={setPassword} secureTextEntry/>:null}<TouchableOpacity style={s.primary} onPress={authAction} disabled={busy}>{busy?<ActivityIndicator color={WHITE}/>:<Text style={s.primaryText}>{mode==='signup'?'إنشاء الحساب':mode==='reset'?'إرسال رابط الاستعادة':'تسجيل الدخول'}</Text>}</TouchableOpacity>{notice?<Text style={s.notice}>{notice}</Text>:null}<View style={s.authLinks}>{mode==='login'?<><TouchableOpacity onPress={()=>setMode('reset')}><Text style={s.link}>نسيت كلمة المرور؟</Text></TouchableOpacity><TouchableOpacity onPress={()=>setMode('signup')}><Text style={s.link}>إنشاء حساب جديد</Text></TouchableOpacity></>:<TouchableOpacity onPress={()=>{setMode('login');setNotice('');}}><Text style={s.link}>العودة لتسجيل الدخول</Text></TouchableOpacity>}</View><Text style={s.disclaimer}>{isSupabaseConfigured?'حسابك محمي عبر خدمة المصادقة.':'نسخة الواجهة جاهزة، وتفعيل الحسابات والبريد ينتظر إعداد مفاتيح الخدمة.'}</Text></View></ScrollView></KeyboardAvoidingView></SafeAreaView>;
  const feed=posts;
  const content=()=>{
-  if(tab==='الرئيسية')return <><View style={s.composer}><View style={s.composeTop}><Avatar letter={(profile?.display_name||'أ').slice(0,1)}/><TextInput value={draft} onChangeText={setDraft} placeholder="بم تفكر؟ شارك منشوراً مع الناس..." multiline style={s.composeInput}/></View><View style={s.composeBottom}><Text style={s.meta}>📷 صورة  ·  ▷ فيديو</Text><TouchableOpacity onPress={publish} style={s.postBtn}><Text style={s.postBtnText}>نشر</Text></TouchableOpacity></View></View><View style={s.sectionHead}><Text style={s.sectionTitle}>أحدث المنشورات</Text><Text style={s.meta}>من أعضاء أرحكاكا</Text></View>{feed.length?feed.map(p=><Post key={p.id} p={p}/>):<View style={s.empty}><Text style={s.sectionTitle}>لا توجد منشورات بعد</Text><Text style={s.meta}>كن أول من يشارك منشوراً حقيقياً في أرحكاكا.</Text></View>}</>;
+  if(tab==='الرئيسية')return <><View style={s.composer}><View style={s.composeTop}><Avatar letter={(profile?.display_name||'أ').slice(0,1)}/><TextInput value={draft} onChangeText={setDraft} placeholder="بم تفكر؟ شارك منشوراً مع الناس..." multiline style={s.composeInput}/></View><View style={s.composeBottom}><View style={{flexDirection:'row',gap:14}}><TouchableOpacity onPress={()=>chooseMedia('image')}><Text style={[s.meta,{color:GREEN,fontWeight:'bold'}]}>＋ صورة</Text></TouchableOpacity><TouchableOpacity onPress={()=>chooseMedia('video')}><Text style={[s.meta,{color:BLUE,fontWeight:'bold'}]}>＋ فيديو</Text></TouchableOpacity></View><TouchableOpacity onPress={publish} style={[s.postBtn,uploading&&{opacity:.6}]} disabled={uploading}>{uploading?<ActivityIndicator color={WHITE}/>:<Text style={s.postBtnText}>نشر</Text>}</TouchableOpacity></View>{selectedMedia.length?<View style={{marginTop:10}}><Text style={s.meta}>الملفات المختارة: {selectedMedia.length}/4</Text>{selectedMedia.map((m,i)=><View key={i} style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',paddingVertical:5}}><Text style={s.meta}>{m.kind==='video'?'🎬 فيديو':'🖼 صورة'} · {m.fileName||'ملف مختار'}</Text><TouchableOpacity onPress={()=>setSelectedMedia(current=>current.filter((_,n)=>n!==i))}><Text style={{color:'#D93025'}}>إزالة</Text></TouchableOpacity></View>)}</View>:null}</View><View style={s.sectionHead}><Text style={s.sectionTitle}>أحدث المنشورات</Text><Text style={s.meta}>من أعضاء أرحكاكا</Text></View>{feed.length?feed.map(p=><Post key={p.id} p={p}/>):<View style={s.empty}><Text style={s.sectionTitle}>لا توجد منشورات بعد</Text><Text style={s.meta}>كن أول من يشارك منشوراً حقيقياً في أرحكاكا.</Text></View>}</>;
    if(tab==='الأصدقاء')return <><View style={s.sectionHead}><Text style={s.sectionTitle}>أشخاص قد تعرفهم</Text></View>{people.length?people.map(p=><View key={p.id} style={s.person}><Avatar letter={(p.display_name||'ع').slice(0,1)} size={52}/><View style={{flex:1}}><Text style={s.postName}>{p.display_name||'عضو أرحكاكا'}</Text><Text style={s.meta}>{p.username?'@'+p.username:'عضو جديد'}</Text></View><TouchableOpacity style={s.friendBtn} onPress={()=>sendRequest(p)}><Text style={s.friendBtnText}>＋ إضافة صديق</Text></TouchableOpacity></View>):<View style={s.empty}><Text style={s.sectionTitle}>لا يوجد أعضاء آخرون حالياً</Text><Text style={s.meta}>ستظهر هنا حسابات الأعضاء الحقيقية بعد انضمامهم.</Text></View>}</>;
   if(tab==='الفيديو')return <View style={s.empty}><Text style={s.emptyIcon}>▷</Text><Text style={s.sectionTitle}>فيديوهات أرحكاكا</Text><Text style={s.meta}>قسم الفيديو قيد التطوير.</Text></View>;
   if(tab==='الإشعارات')return <View style={s.empty}><Text style={s.emptyIcon}>♢</Text><Text style={s.sectionTitle}>الإشعارات</Text><Text style={s.meta}>ما عندك إشعارات جديدة حالياً.</Text></View>;
