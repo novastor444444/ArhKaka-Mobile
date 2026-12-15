@@ -7,7 +7,8 @@ The mobile app is being prepared to use Supabase for real accounts and data.
 3. Copy `.env.example` to `.env` and fill in the Project URL and publishable/anon key.
 4. In Authentication > URL Configuration, set the allowed redirect URL for the app.
 5. In Authentication > Providers > Email, enable email confirmation and configure SMTP for reliable delivery. The built-in email service has low sending limits and is not suitable for production.
-6. Never put the Supabase service_role key in the mobile app or commit secrets to GitHub.
+6. In Authentication > Email Templates > Confirm signup, replace the confirmation link with the OTP variable `{{ .Token }}` (for example: `<p>رمز تفعيل حسابك في سَنا سودان: <strong>{{ .Token }}</strong></p>`). The app now asks the user to enter this code. Keep email confirmations enabled. Also set the Magic Link template to `{{ .Token }}` if you want code-based email sign-in later.
+7. Never put the Supabase service_role key in the mobile app or commit secrets to GitHub.
 
 Until the project URL/key and email provider are configured, real sign-up, verification emails, password reset, and persistent profiles cannot work.
 
