@@ -127,7 +127,7 @@ export default function App(){
    {text:'إبلاغ عن إساءة',onPress:()=>reportPost(p)},
    {text:'حظر صاحب المنشور',style:'destructive',onPress:()=>Alert.alert('تأكيد الحظر','هل تريد حظر هذا الحساب؟',[{text:'إلغاء',style:'cancel'},{text:'حظر',style:'destructive',onPress:()=>blockAuthor(p)}])},
    {text:'إخفاء المنشور',onPress:()=>setHiddenPosts(current=>[...current,p.id])},
-   {text:'نسخ / مشاركة الرابط',onPress:()=>Share.share({message:'منشور على سَنا سودان: '+(p.body||'')+' - '+p.id})},
+   {text:'مشاركة المنشور',onPress:()=>Share.share({message:'منشور على سَنا سودان: '+(p.body||'')+' - '+p.id})},
    {text:'إلغاء',style:'cancel'}
   ]);
  }
