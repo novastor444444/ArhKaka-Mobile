@@ -164,31 +164,41 @@ for insert to authenticated with check (auth.uid() = follower_id);
 create policy "Users unfollow themselves" on public.followers
 for delete to authenticated using (auth.uid() = follower_id);
 
+create or replace function public.is_conversation_member(target_conversation uuid, target_user uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $
+  select exists(
+    select 1 from public.conversation_members cm
+    where cm.conversation_id = target_conversation and cm.user_id = target_user
+  );
+$;
+create or replace function public.is_conversation_creator(target_conversation uuid, target_user uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $
+  select exists(
+    select 1 from public.conversations c
+    where c.id = target_conversation and c.created_by = target_user
+  );
+$;
+
 create policy "Conversation members can view conversations" on public.conversations
-for select to authenticated using (
-  exists(select 1 from public.conversation_members cm where cm.conversation_id = id and cm.user_id = auth.uid())
-);
+for select to authenticated using (public.is_conversation_member(id, auth.uid()));
 create policy "Signed-in users create conversations" on public.conversations
 for insert to authenticated with check (created_by = auth.uid());
 create policy "Members can view membership" on public.conversation_members
-for select to authenticated using (
-  exists(select 1 from public.conversation_members mine where mine.conversation_id = conversation_id and mine.user_id = auth.uid())
-);
+for select to authenticated using (public.is_conversation_member(conversation_id, auth.uid()));
 create policy "Conversation creator adds members" on public.conversation_members
 for insert to authenticated with check (
-  exists(select 1 from public.conversations c where c.id = conversation_id and c.created_by = auth.uid())
+  public.is_conversation_creator(conversation_id, auth.uid())
   or user_id = auth.uid()
 );
 create policy "Members update own read marker" on public.conversation_members
 for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy "Members read messages" on public.messages
-for select to authenticated using (
-  exists(select 1 from public.conversation_members cm where cm.conversation_id = messages.conversation_id and cm.user_id = auth.uid())
-);
+for select to authenticated using (public.is_conversation_member(conversation_id, auth.uid()));
 create policy "Members send messages as themselves" on public.messages
 for insert to authenticated with check (
-  sender_id = auth.uid()
-  and exists(select 1 from public.conversation_members cm where cm.conversation_id = messages.conversation_id and cm.user_id = auth.uid())
+  sender_id = auth.uid() and public.is_conversation_member(conversation_id, auth.uid())
 );
 create policy "Senders edit own messages" on public.messages
 for update to authenticated using (sender_id = auth.uid()) with check (sender_id = auth.uid());
