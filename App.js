@@ -18,6 +18,20 @@ export default function App(){
  useEffect(()=>{Animated.parallel([Animated.timing(globeSpin,{toValue:1,duration:2400,useNativeDriver:true}),Animated.sequence([Animated.delay(350),Animated.parallel([Animated.timing(introOpacity,{toValue:1,duration:900,useNativeDriver:true}),Animated.spring(introScale,{toValue:1,friction:6,tension:45,useNativeDriver:true})])])]).start(()=>setShowIntro(false));return()=>{globeSpin.stopAnimation();introOpacity.stopAnimation();introScale.stopAnimation();};},[]);
  useEffect(()=>{if(!supabase){setBoot(false);return;}supabase.auth.getSession().then(({data})=>{setSession(data.session);setBoot(false);}).catch(()=>setBoot(false));const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,s)=>setSession(s));return()=>subscription.unsubscribe();},[]);
  useEffect(()=>{if(session)loadData();},[session]);
+ useEffect(()=>{
+  if(!session||!supabase)return;
+  const channel=supabase.channel('sana-post-reactions-'+session.user.id).on('postgres_changes',{event:'*',schema:'public',table:'post_reactions'},async payload=>{
+   const row=payload.new||payload.old;if(!row?.post_id)return;
+   if(payload.eventType==='DELETE')return;
+   if(row.user_id===session.user.id)return;
+   const {data}=await supabase.from('post_reactions').select('reaction_type,user_id').eq('post_id',row.post_id);
+   if(data){const counts={};for(const r of data)counts[r.reaction_type]=(counts[r.reaction_type]||0)+1;setPosts(current=>current.map(p=>p.id===row.post_id?{...p,reactions:counts}:p));}
+   const emoji=REACTION_OPTIONS.find(x=>x.key===row.reaction_type)?.emoji||'👍';
+   setReactionBurst({postId:row.post_id,emoji,nonce:Date.now()});
+  }).subscribe();
+  return()=>{supabase.removeChannel(channel);};
+ },[session]);
+
  async function loadData(){
   if(!supabase||!session?.user)return;
   const uid=session.user.id;
