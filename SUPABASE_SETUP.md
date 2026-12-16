@@ -23,6 +23,11 @@ After running `supabase/schema.sql`, run these files once, in this order:
 4. `supabase/migrations/20261215_post_reactions.sql` — enables the five reactions, counts, owner notifications, and live reaction events.
 5. `supabase/migrations/20261215_social_notifications.sql` — generates notifications for likes, comments, follows, friend requests, and direct messages.
 6. `supabase/storage.sql` — creates the private `arhkaka-media` storage bucket and access policies.
+7. `supabase/migrations/202612160001_sana_admin.sql` — grants the verified owner account the SANA administrator role and creates the protected post-deletion function.
+8. `supabase/migrations/202612160002_sana_stories.sql` — creates real 24-hour image/video stories and their access rules.
+9. `supabase/migrations/202612160003_sana_admin_moderation.sql` — connects the owner role to the existing admin console, enables report review, allows administrators to view all posts, and tightens story ownership rules.
+
+If the owner/admin SQL (step 7) has already been run successfully, do not repeat it just for this update. Run only steps 8 and 9 once. The app's admin console checks `public.is_sana_admin()`; after applying the SQL, sign out and sign back in so the app refreshes the administrator permission.
 
 Run each SQL file in Supabase Dashboard > SQL Editor. The migration is additive but its policy creation is intended to be run once on a database that has the original schema applied. Do not run it repeatedly without checking existing policies.
 
