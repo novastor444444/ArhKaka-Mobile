@@ -171,7 +171,7 @@ function AppContent(){
  async function createDirectoryItem(kind){
   if(!directoryName.trim()){Alert.alert('الاسم مطلوب','اكتب اسماً واضحاً أولاً.');return;}
   setDirectoryBusy(true);
-  const payload=kind==='pages'?{owner_id:session.user.id,title:directoryName.trim(),description:(directoryPurpose?'الغرض: '+directoryPurpose+'\n':'')+directoryDescription.trim(),is_public:directoryVisibility==='public'}:{owner_id:session.user.id,name:directoryName.trim(),description:directoryDescription.trim(),is_public:true};
+  const payload=kind==='pages'?{owner_id:session.user.id,title:directoryName.trim(),description:(directoryPurpose?'الغرض: '+directoryPurpose+'\n':'')+directoryDescription.trim(),is_public:directoryVisibility==='public'}:{owner_id:session.user.id,name:directoryName.trim(),description:(directoryPurpose?'الغرض: '+directoryPurpose+'\n':'')+directoryDescription.trim(),is_public:directoryVisibility==='public'};
   const {data,error}=await supabase.from(kind).insert(payload).select().single();
   setDirectoryBusy(false);
   if(error){Alert.alert('تعذر الإنشاء',error.message+' — قد تحتاج لتطبيق تحديث قاعدة البيانات.');return;}
