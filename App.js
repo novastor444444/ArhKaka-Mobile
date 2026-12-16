@@ -118,20 +118,20 @@ function AppContent(){
     reactionCounts[row.post_id][row.reaction_type]=(reactionCounts[row.post_id][row.reaction_type]||0)+1;
     if(row.user_id===uid)mine[row.post_id]=row.reaction_type;
    }
-   for(const row of li.data||[])if(!mine[row.post_id])mine[row.post_id]='like';
+
    await Promise.all((mediaResult.data||[]).map(async media=>{
     const signed=await supabase.storage.from('arhkaka-media').createSignedUrl(media.storage_path,259200);
     if(signed.data?.signedUrl)(mediaByPost[media.post_id]||=[]).push({...media,url:signed.data.signedUrl});
     else if(signed.error)console.warn('SANA media URL error:',signed.error.message,media.storage_path);
    }));
    setReactionByPost(mine);
+   setLiked(Object.keys(mine).filter(postId=>mine[postId]==='like'));
    setPosts(rows.map(p=>{
     const author=profileById[p.user_id],counts={...(reactionCounts[p.id]||{})};
-    if(likeCounts[p.id])counts.like=Math.max(counts.like||0,likeCounts[p.id]);
-    return {id:p.id,user_id:p.user_id,name:author?.display_name||'عضو سَنا سودان',avatar_url:author?.avatar_url||null,handle:author?.username?'@'+author.username:'',body:p.body,media:mediaByPost[p.id]||[],likes:likeCounts[p.id]||0,comments:commentCounts[p.id]||0,reactions:counts,time:new Date(p.created_at).toLocaleDateString('ar')};
+    return {id:p.id,user_id:p.user_id,name:author?.display_name||'عضو سَنا سودان',avatar_url:author?.avatar_url||null,handle:author?.username?'@'+author.username:'',body:p.body,media:mediaByPost[p.id]||[],likes:counts.like||0,comments:commentCounts[p.id]||0,reactions:counts,time:new Date(p.created_at).toLocaleDateString('ar')};
    }));
   }
-  if(li.error)console.warn('SANA own likes:',li.error.message);else if(li.data)setLiked(li.data.map(x=>x.post_id));
+  if(li.error)console.warn('SANA legacy likes query:',li.error.message);
   if(fr.error)console.warn('SANA friend requests:',fr.error.message);else if(fr.data)setRequests(fr.data);
   if(pe.error)console.warn('SANA people:',pe.error.message);else if(pe.data)setPeople(pe.data);
   if(fo.error)console.warn('SANA follows:',fo.error.message);else if(fo.data)setFollowing(fo.data.map(x=>x.followed_id));
@@ -141,7 +141,7 @@ function AppContent(){
   if(gr.error)console.warn('SANA groups:',gr.error.message);else if(gr.data){setGroups(gr.data);const memberships=await supabase.from('group_members').select('group_id').eq('user_id',uid);if(memberships.error)console.warn('SANA group memberships:',memberships.error.message);else setGroupMembership((memberships.data||[]).map(x=>x.group_id));}
   if(rp.error){console.warn('SANA reports:',rp.error.message);setReports([]);}else setReports(rp.data||[]);
   if(fb.error){console.warn('SANA feedback:',fb.error.message);setFeedbackItems([]);}else setFeedbackItems(fb.data||[]);
-  if(st.error){console.warn('SANA stories:',st.error.message);setStories([]);}else{
+  if(st.error){console.warn('SANA stories:',st.error.message);}else{
    const storyRows=st.data||[],storyUserIds=[...new Set(storyRows.map(x=>x.user_id))];
    const storyProfiles=storyUserIds.length?await supabase.from('profiles').select('id,display_name,avatar_url').in('id',storyUserIds):{data:[],error:null};
    if(storyProfiles.error)console.warn('SANA story profiles:',storyProfiles.error.message);
@@ -279,7 +279,7 @@ function AppContent(){
  async function addStory(){
   if(!supabase||!session){Alert.alert('يلزم تسجيل الدخول');return;}
   setStoryBusy(true);
-  let uploadedPath=null;
+  let uploadedPath=null,createdStoryId=null;
   try{
    const permission=await ImagePicker.requestMediaLibraryPermissionsAsync();
    if(!permission.granted)throw new Error('اسمح للتطبيق بالوصول إلى الصور والفيديوهات من إعدادات الهاتف.');
@@ -300,10 +300,18 @@ function AppContent(){
    uploadedPath=session.user.id+'/stories/'+Date.now().toString(36)+'.'+extension;
    const {error:uploadError}=await supabase.storage.from('arhkaka-media').upload(uploadedPath,bytes,{contentType:mime,upsert:false});
    if(uploadError)throw new Error('تعذر رفع القصة: '+uploadError.message);
-   const {error:insertError}=await supabase.from('stories').insert({user_id:session.user.id,storage_path:uploadedPath,media_type:isVideo?'video':'image'});
-   if(insertError)throw new Error(/relation .*stories.* does not exist|could not find the table/i.test(insertError.message)?'ميزة القصص تحتاج تشغيل تحديث قاعدة البيانات: 202612160002_sana_stories.sql.':insertError.message);
-   await loadData();Alert.alert('تم النشر','قصتك متاحة للأعضاء لمدة 24 ساعة.');
+   const {data:storyRow,error:insertError}=await supabase.from('stories').insert({user_id:session.user.id,storage_path:uploadedPath,media_type:isVideo?'video':'image'}).select('id,user_id,storage_path,media_type,caption,created_at,expires_at').single();
+   if(insertError)throw new Error(/relation .*stories.* does not exist|could not find the table/i.test(insertError.message)?'ميزة القصص تحتاج تطبيق تحديث قاعدة البيانات 202612160003_sana_engagement_fixes.sql من مجلد supabase/migrations.':insertError.message);
+   createdStoryId=storyRow.id;
+   const {data:signed,error:signedError}=await supabase.storage.from('arhkaka-media').createSignedUrl(uploadedPath,86400);
+   if(signedError||!signed?.signedUrl)throw new Error('تم رفع القصة لكن تعذر عرضها. تحقق من صلاحيات قراءة ملفات القصص في قاعدة البيانات. '+(signedError?.message||''));
+   const newStory={...storyRow,url:signed.signedUrl,name:profile?.display_name||'قصتي',avatar_url:profile?.avatar_url||null};
+   setStories(current=>[newStory,...current.filter(item=>item.user_id!==session.user.id)]);
+   uploadedPath=null;createdStoryId=null;
+   Alert.alert('تم النشر','ظهرت قصتك الآن في مربع القصص وستبقى لمدة 24 ساعة.');
+   loadData().catch(error=>console.warn('SANA story refresh:',error?.message||error));
   }catch(e){
+   if(createdStoryId)await supabase.from('stories').delete().eq('id',createdStoryId);
    if(uploadedPath)await supabase.storage.from('arhkaka-media').remove([uploadedPath]);
    Alert.alert('تعذر إضافة القصة',e?.message||'حاول مرة أخرى.');
   }finally{setStoryBusy(false);}
@@ -378,41 +386,24 @@ function AppContent(){
   if(String(p.id).startsWith('s')){Alert.alert('منشور مقترح','التفاعلات متاحة على منشورات الأعضاء.');return;}
   if(!supabase||!session)return;
   const previous=reactionByPost[p.id]||(liked.includes(p.id)?'like':null),remove=previous===type;
-  let error=null;
-  if(type==='like'){
-   if(remove){
-    const result=await supabase.from('likes').delete().eq('post_id',p.id).eq('user_id',session.user.id);
-    error=result.error;
-    if(!error){const legacy=await supabase.from('post_reactions').delete().eq('post_id',p.id).eq('user_id',session.user.id).eq('reaction_type','like');if(legacy.error){Alert.alert('تعذر إلغاء الإعجاب',legacy.error.message+' — تعذر تحديث سجل التفاعل.');return;}}
-   }else{
-    if(previous&&previous!=='like'){
-     const cleared=await supabase.from('post_reactions').delete().eq('post_id',p.id).eq('user_id',session.user.id);
-     if(cleared.error){Alert.alert('تعذر تحديث التفاعل',cleared.error.message);return;}
-    }
-    const result=await supabase.from('likes').insert({post_id:p.id,user_id:session.user.id});
-    error=result.error&&result.error.code!=='23505'?result.error:null;
-   }
-  }else{
-   if(previous==='like'){
-    const cleared=await supabase.from('likes').delete().eq('post_id',p.id).eq('user_id',session.user.id);
-    if(cleared.error){Alert.alert('تعذر تحديث الإعجاب',cleared.error.message);return;}
-   }
+  try{
    const result=remove
     ?await supabase.from('post_reactions').delete().eq('post_id',p.id).eq('user_id',session.user.id)
     :await supabase.from('post_reactions').upsert({post_id:p.id,user_id:session.user.id,reaction_type:type},{onConflict:'post_id,user_id'});
-   error=result.error;
+   if(result.error)throw result.error;
+   setLiked(current=>type==='like'?(remove?current.filter(id=>id!==p.id):current.includes(p.id)?current:[...current,p.id]):previous==='like'?current.filter(id=>id!==p.id):current);
+   setReactionByPost(current=>{const next={...current};if(remove)delete next[p.id];else next[p.id]=type;return next;});
+   setPosts(current=>current.map(item=>{
+    if(item.id!==p.id)return item;
+    const counts={...(item.reactions||{})};
+    if(previous)counts[previous]=Math.max(0,(counts[previous]||0)-1);
+    if(!remove)counts[type]=(counts[type]||0)+1;
+    return {...item,likes:Math.max(0,(item.likes||0)+(type==='like'?(remove?-1:1):(previous==='like'?-1:0))),reactions:counts};
+   }));
+   if(!remove)setReactionBurst({postId:p.id,emoji:REACTION_OPTIONS.find(x=>x.key===type)?.emoji||'👍',nonce:Date.now()});
+  }catch(error){
+   Alert.alert('تعذر حفظ التفاعل',error?.message||'فشل الاتصال بقاعدة البيانات. طبّق تحديث التفاعلات ثم حاول مجدداً.');
   }
-  if(error){Alert.alert('تعذر حفظ التفاعل',error.message+' — لم يتم حفظه في قاعدة البيانات.');return;}
-  setLiked(current=>type==='like'?(remove?current.filter(id=>id!==p.id):current.includes(p.id)?current:[...current,p.id]):previous==='like'?current.filter(id=>id!==p.id):current);
-  setReactionByPost(current=>{const next={...current};if(remove)delete next[p.id];else next[p.id]=type;return next;});
-  setPosts(current=>current.map(item=>{
-   if(item.id!==p.id)return item;
-   const counts={...(item.reactions||{})};
-   if(previous)counts[previous]=Math.max(0,(counts[previous]||0)-1);
-   if(!remove)counts[type]=(counts[type]||0)+1;
-   return {...item,likes:Math.max(0,(item.likes||0)+(type==='like'?(remove?-1:1):(previous==='like'?-1:0))),reactions:counts};
-  }));
-  if(!remove)setReactionBurst({postId:p.id,emoji:REACTION_OPTIONS.find(x=>x.key===type)?.emoji||'👍',nonce:Date.now()});
  }
  async function likePost(p){selectReaction(p,'like');}
  async function toggleFollow(personId){
