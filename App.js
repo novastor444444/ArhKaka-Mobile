@@ -375,7 +375,7 @@ function AppContent(){
    if(remove){
     const result=await supabase.from('likes').delete().eq('post_id',p.id).eq('user_id',session.user.id);
     error=result.error;
-    if(!error)await supabase.from('post_reactions').delete().eq('post_id',p.id).eq('user_id',session.user.id).eq('reaction_type','like');
+    if(!error){const legacy=await supabase.from('post_reactions').delete().eq('post_id',p.id).eq('user_id',session.user.id).eq('reaction_type','like');if(legacy.error){Alert.alert('تعذر إلغاء الإعجاب',legacy.error.message+' — تعذر تحديث سجل التفاعل.');return;}}
    }else{
     if(previous&&previous!=='like'){
      const cleared=await supabase.from('post_reactions').delete().eq('post_id',p.id).eq('user_id',session.user.id);
@@ -460,12 +460,14 @@ function AppContent(){
  async function addComment(){
   const body=commentText.trim();if(!body||!commentFor||!supabase||!session||commentBusy)return;
   setCommentBusy(true);
-  const {error}=await supabase.from('comments').insert({post_id:commentFor,user_id:session.user.id,body});
+  if(body.length>2000){setCommentBusy(false);Alert.alert('التعليق طويل','الحد الأقصى للتعليق 2000 حرف.');return;}
+  const postId=commentFor;
+  const {data,error}=await supabase.from('comments').insert({post_id:postId,user_id:session.user.id,body}).select('id,body,user_id,created_at').single();
   setCommentBusy(false);
-  if(error){Alert.alert('تعذر التعليق',error.message);return;}
-  const row={id:'local-'+Date.now(),body,user_id:session.user.id,created_at:new Date().toISOString(),name:profile?.display_name||'أنت',avatar_url:profile?.avatar_url||null};
-  setComments(current=>({...current,[commentFor]:[...(current[commentFor]||[]),row]}));
-  setPosts(current=>current.map(p=>p.id===commentFor?{...p,comments:(p.comments||0)+1}:p));setCommentText('');
+  if(error||!data){Alert.alert('تعذر التعليق',error?.message||'لم نتأكد من حفظ التعليق. حاول مرة أخرى.');return;}
+  const row={...data,name:profile?.display_name||'أنت',avatar_url:profile?.avatar_url||null};
+  setComments(current=>({...current,[postId]:[...(current[postId]||[]),row]}));
+  setPosts(current=>current.map(p=>p.id===postId?{...p,comments:(p.comments||0)+1}:p));setCommentText('');
  }
  async function submitFeedback(){if(!feedbackSubject.trim()||feedbackMessage.trim().length<5){Alert.alert('أكمل البيانات','اكتب عنواناً ورسالة لا تقل عن 5 أحرف.');return;}const {error}=await supabase.from('user_feedback').insert({user_id:session.user.id,kind:feedbackKind,subject:feedbackSubject.trim(),message:feedbackMessage.trim()});if(error){Alert.alert('تعذر الإرسال',error.message);return;}setFeedbackSubject('');setFeedbackMessage('');Alert.alert('وصلتنا رسالتك','شكراً لمساعدتنا في تطوير سَنا سودان.');}
  async function sendRequest(person){
