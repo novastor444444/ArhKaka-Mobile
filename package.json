@@ -1,6 +1,6 @@
 {
   "name": "sana-sudan-mobile",
-  "version": "1.2.9",
+  "version": "1.3.0",
   "private": true,
   "main": "node_modules/expo/AppEntry.js",
   "scripts": {
