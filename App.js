@@ -96,17 +96,15 @@ function AppContent(){
    setPosts([]);
   }else{
    const rows=po.data||[],ids=rows.map(p=>p.id),userIds=[...new Set(rows.map(p=>p.user_id))];
-   const [profilesResult,likesResult,commentsResult,mediaResult,reactionsResult]=await Promise.all([
+   const [profilesResult,commentsResult,mediaResult,reactionsResult]=await Promise.all([
     userIds.length?supabase.from('profiles').select('id,display_name,username,avatar_url,verified_until').in('id',userIds):Promise.resolve({data:[],error:null}),
-    ids.length?supabase.from('likes').select('post_id').in('post_id',ids):Promise.resolve({data:[],error:null}),
     ids.length?supabase.from('comments').select('post_id').in('post_id',ids):Promise.resolve({data:[],error:null}),
     ids.length?supabase.from('post_media').select('id,post_id,storage_path,media_type,mime_type,position').in('post_id',ids).order('position') :Promise.resolve({data:[],error:null}),
     ids.length?supabase.from('post_reactions').select('post_id,user_id,reaction_type').in('post_id',ids):Promise.resolve({data:[],error:null})
    ]);
-   for(const [label,result] of [['profiles',profilesResult],['likes',likesResult],['comments',commentsResult],['media',mediaResult],['reactions',reactionsResult]])if(result.error)console.warn('SANA '+label+' load:',result.error.message);
+   for(const [label,result] of [['profiles',profilesResult],['comments',commentsResult],['media',mediaResult],['reactions',reactionsResult]])if(result.error)console.warn('SANA '+label+' load:',result.error.message);
    const profileById=Object.fromEntries((profilesResult.data||[]).map(p=>[p.id,p]));
-   const likeCounts={},commentCounts={},mediaByPost={},reactionCounts={},mine={};
-   for(const row of likesResult.data||[])likeCounts[row.post_id]=(likeCounts[row.post_id]||0)+1;
+   const commentCounts={},mediaByPost={},reactionCounts={},mine={};
    for(const row of commentsResult.data||[])commentCounts[row.post_id]=(commentCounts[row.post_id]||0)+1;
    for(const row of reactionsResult.data||[]){
     reactionCounts[row.post_id]||={};
