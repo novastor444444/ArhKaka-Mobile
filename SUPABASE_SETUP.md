@@ -33,6 +33,6 @@ Run each SQL file in Supabase Dashboard > SQL Editor. The migration is additive 
 
 ## Current implementation status
 
-The app now includes client screens for direct text conversations, friend-request acceptance/decline, and in-app notifications. These features depend on the SQL migrations above being applied. Video discovery, push notifications, full page/group management, complete admin operations, and reward administration are still future work. Do not treat any feature as production-ready until authorization rules and multi-account device tests are complete.
+The app now includes client screens for direct text conversations, friend-request acceptance/decline, and in-app notifications. These features depend on the SQL migrations above being applied. Video discovery, push notifications, member suspension/ban controls, role management, full page/group management, and reward administration are still future work. The in-app admin console currently supports real member/post visibility, post deletion, report status review, and feedback status review; it does not yet provide account suspension or cash/reward controls. Do not treat any feature as production-ready until authorization rules and multi-account device tests are complete.
 
 For production, configure SMTP, review RLS with test accounts, configure storage limits and moderation, and test with at least two independent user accounts. Never share the Supabase service-role key.
