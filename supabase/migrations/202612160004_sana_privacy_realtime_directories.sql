@@ -47,6 +47,10 @@ for select to authenticated using (
   or (
     audience = 'friends'
     and exists (
+      select 1 from public.profiles pr
+      where pr.id = posts.user_id and pr.profile_visibility in ('public','friends')
+    )
+    and exists (
       select 1 from public.friendships f
       where (f.user_low = (select auth.uid()) and f.user_high = posts.user_id)
          or (f.user_high = (select auth.uid()) and f.user_low = posts.user_id)
