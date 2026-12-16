@@ -6,7 +6,7 @@ begin;
 
 -- Profile creation is performed by the trusted auth.users trigger.
 -- Members only need to update the non-privileged profile fields used by the app.
-revoke insert, update on table public.profiles from anon, authenticated;
+revoke insert, update on table public.profiles from public, anon, authenticated;
 grant update (username, display_name, bio, avatar_url, cover_url, profile_visibility, updated_at)
   on table public.profiles to authenticated;
 
