@@ -35,6 +35,7 @@ After running `supabase/schema.sql`, apply the following SQL files in this exact
 16. `supabase/migrations/202612160010_sana_verification_fee.sql` — fixes the annual fee at 30,000 SDG.
 17. `supabase/migrations/202612160011_sana_admin_moderation.sql` — admin moderation permissions and stricter story ownership.
 18. `supabase/migrations/202612160012_sana_secure_profile_privileges.sql` — prevents members from setting their own blue verification badge and restricts receipt paths to their own private folder.
+19. `supabase/migrations/202612160013_sana_story_privacy.sql` — makes story and story-media visibility follow the owner's public/friends/private profile setting.
 
 The admin bootstrap SQL currently matches the configured owner email inside the migration. If that is not the email of the intended owner account, change it before applying the admin bootstrap migration. Never place a service-role key in the app or repository.
 
