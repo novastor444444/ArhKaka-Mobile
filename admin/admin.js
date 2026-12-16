@@ -1,6 +1,6 @@
 // Configure these values as Cloudflare Pages build/runtime environment variables via config injection before deployment.
-const SUPABASE_URL=window.ARHKAKA_SUPABASE_URL||'';
-const SUPABASE_ANON_KEY=window.ARHKAKA_SUPABASE_ANON_KEY||'';
+const SUPABASE_URL=window.SANA_SUPABASE_URL||window.ARHKAKA_SUPABASE_URL||'';
+const SUPABASE_ANON_KEY=window.SANA_SUPABASE_ANON_KEY||window.ARHKAKA_SUPABASE_ANON_KEY||'';
 const client=SUPABASE_URL&&SUPABASE_ANON_KEY?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
 const $=id=>document.getElementById(id);
 function msg(id,t){$(id).textContent=t}
