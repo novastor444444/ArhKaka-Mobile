@@ -198,7 +198,7 @@ export default function App(){
   try{
    if(mode==='verify-email'){
     const code=verificationCode.trim();
-    if(!/^\\d{6,8}$/.test(code))throw new Error('أدخل رمز التحقق المكوّن من 6 إلى 8 أرقام.');
+    if(!/^\d{6,8}$/.test(code))throw new Error('أدخل رمز التحقق المكوّن من 6 إلى 8 أرقام.');
     const {data,error}=await supabase.auth.verifyOtp({email:email.trim(),token:code,type:'signup'});
     if(error)throw error;
     if(data.session)setSession(data.session);
