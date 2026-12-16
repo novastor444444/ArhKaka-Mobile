@@ -15,22 +15,30 @@ Until the project URL/key and email provider are configured, real sign-up, verif
 
 ## Additional social database and media setup
 
-After running `supabase/schema.sql`, run these files once, in this order:
+After running `supabase/schema.sql`, apply the following SQL files in this exact order in Supabase Dashboard > SQL Editor. Run each applicable file once; do not blindly rerun migrations that have already been applied.
 
-1. `supabase/migrations/20261215_core_social.sql` — adds audience-aware posts, media metadata, friendships, follows, conversations, messages, notifications, blocks, and reports with row-level security.
-2. `supabase/migrations/20261215_saved_posts.sql` — enables saved posts.
-3. `supabase/migrations/20261215_admin_console.sql` — creates the admin roles, feedback, settings, pages, and groups foundation.
-4. `supabase/migrations/20261215_post_reactions.sql` — enables the five reactions, counts, owner notifications, and live reaction events.
-5. `supabase/migrations/20261215_social_notifications.sql` — generates notifications for likes, comments, follows, friend requests, and direct messages.
-6. `supabase/storage.sql` — creates the private `arhkaka-media` storage bucket and access policies.
-7. `supabase/migrations/202612160001_sana_admin.sql` — grants the verified owner account the SANA administrator role and creates the protected post-deletion function.
-8. `supabase/migrations/202612160002_sana_stories.sql` — creates real 24-hour image/video stories and their access rules.
-9. `supabase/migrations/202612160003_sana_admin_moderation.sql` — connects the owner role to the existing admin console, enables report review, allows administrators to view all posts, and tightens story ownership rules.
-10. `supabase/migrations/202612160004_sana_privacy_realtime_directories.sql` — enforces profile privacy in database policies, adds page/group membership, and enables realtime messages and in-app notifications.
+1. `supabase/migrations/202612150001_core_social.sql` — core profile privacy fields, post audiences, media metadata, friendships, follows, conversations, messages, notifications, blocks, and reports.
+2. `supabase/migrations/202612150002_admin_console.sql` — admin roles, feedback, app settings, pages, groups, and the legacy admin-check function.
+3. `supabase/migrations/202612150003_social_notifications.sql` — in-app notifications for likes, comments, follows, friend requests, and messages.
+4. `supabase/migrations/202612150004_post_reactions.sql` — the five reaction types, reaction notifications, and realtime events.
+5. `supabase/migrations/202612150005_saved_posts.sql` — saved posts and the public avatar/cover image bucket.
+6. `supabase/storage.sql` — the private post/story media bucket and its access policies.
+7. `supabase/migrations/202612160001_sana_admin.sql` — the protected SANA administrator grant and post-deletion function.
+8. `supabase/migrations/202612160002_sana_stories.sql` — the 24-hour stories table and media access rules.
+9. `supabase/migrations/202612160003_sana_engagement_fixes.sql` — reconciles stories and reactions, migrates legacy likes, and tightens story media access.
+10. `supabase/migrations/202612160004_sana_privacy_realtime_directories.sql` — profile/post privacy, page/group memberships, and realtime chat/notifications.
+11. `supabase/migrations/202612160005_sana_profile_share_saved.sql` — idempotent saved-post policy repair and avatar bucket setup.
+12. `supabase/migrations/202612160006_sana_complete_fixes.sql` — consolidated repair for admin bootstrap, stories, reactions, saved posts, and profile images.
+13. `supabase/migrations/202612160007_sana_verification_badge.sql` — annual verification requests, private payment-receipt storage, and manual approval.
+14. `supabase/migrations/202612160008_sana_verification_review_security.sql` — requires a receipt and a pending request before approval.
+15. `supabase/migrations/202612160009_sana_verification_revocation_fix.sql` — fixes badge revocation status handling.
+16. `supabase/migrations/202612160010_sana_verification_fee.sql` — fixes the annual fee at 30,000 SDG.
+17. `supabase/migrations/202612160011_sana_admin_moderation.sql` — admin moderation permissions and stricter story ownership.
+18. `supabase/migrations/202612160012_sana_secure_profile_privileges.sql` — prevents members from setting their own blue verification badge and restricts receipt paths to their own private folder.
 
-If the owner/admin SQL (step 7) has already been run successfully, do not repeat it. Apply any missing migrations 8, 9, and 10 once, in order. The app's admin console checks `public.is_sana_admin()`; after applying the SQL, sign out and sign back in so the app refreshes the administrator permission.
+The admin bootstrap SQL currently matches the configured owner email inside the migration. If that is not the email of the intended owner account, change it before applying the admin bootstrap migration. Never place a service-role key in the app or repository.
 
-Run each SQL file in Supabase Dashboard > SQL Editor. The migration is additive but its policy creation is intended to be run once on a database that has the original schema applied. Do not run it repeatedly without checking existing policies.
+The application cannot run database migrations on your behalf from GitHub. Committing SQL files only stores them in the repository; they must be executed in the linked Supabase project. The current chat does not have permission to inspect or modify that project's database, so database application and live RLS behavior remain unverified.
 
 ## Current implementation status
 
