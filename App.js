@@ -52,15 +52,10 @@ function AppContent(){
   if(!session||!supabase)return;
   const channel=supabase.channel('sana-post-reactions-'+session.user.id).on('postgres_changes',{event:'*',schema:'public',table:'post_reactions'},async payload=>{
    const row=payload.new||payload.old;if(!row?.post_id)return;
-   const [reactionRows,likeRows]=await Promise.all([
-    supabase.from('post_reactions').select('reaction_type,user_id').eq('post_id',row.post_id),
-    supabase.from('likes').select('user_id').eq('post_id',row.post_id)
-   ]);
-   if(reactionRows.error)console.warn('SANA realtime reactions:',reactionRows.error.message);
-   if(likeRows.error)console.warn('SANA realtime likes:',likeRows.error.message);
+   const reactionRows=await supabase.from('post_reactions').select('reaction_type,user_id').eq('post_id',row.post_id);
+   if(reactionRows.error){console.warn('SANA realtime reactions:',reactionRows.error.message);return;}
    const counts={};
    for(const r of reactionRows.data||[])counts[r.reaction_type]=(counts[r.reaction_type]||0)+1;
-   counts.like=(likeRows.data||[]).length;
    setPosts(current=>current.map(p=>p.id===row.post_id?{...p,reactions:counts,likes:counts.like||0}:p));
    if(payload.eventType!=='DELETE'&&row.user_id!==session.user.id){
     const emoji=REACTION_OPTIONS.find(x=>x.key===row.reaction_type)?.emoji||'👍';
@@ -77,12 +72,11 @@ function AppContent(){
   const isAdminNow=!adminCheck.error && adminCheck.data===true;
   setIsAdmin(isAdminNow);
   if(adminCheck.error)console.warn('SANA admin permission check:',adminCheck.error.message);
-  const [pr,po,li,fr,pe,fo,sv,cm,nr,pg,gr,st,rp,fb]=await Promise.all([
+  const [pr,po,fr,pe,fo,sv,cm,nr,pg,gr,st,rp,fb]=await Promise.all([
    supabase.from('profiles').select('*').eq('id',uid).maybeSingle(),
    // Fetch posts without embedded relationships so a missing/ambiguous join
    // cannot silently make the entire home feed disappear.
    supabase.from('posts').select('id,user_id,body,created_at').order('created_at',{ascending:false}).limit(50),
-   supabase.from('likes').select('post_id').eq('user_id',uid),
    supabase.from('friend_requests').select('*').eq('receiver_id',uid).eq('status','pending'),
    supabase.from('profiles').select('id,display_name,username,avatar_url,verified_until').neq('id',uid).order('created_at',{ascending:false}).limit(30),
    supabase.from('followers').select('followed_id').eq('follower_id',uid),
@@ -132,7 +126,6 @@ function AppContent(){
     return {id:p.id,user_id:p.user_id,name:author?.display_name||'عضو سَنا سودان',avatar_url:author?.avatar_url||null,handle:author?.username?'@'+author.username:'',verified_until:author?.verified_until||null,body:p.body,media:mediaByPost[p.id]||[],likes:counts.like||0,comments:commentCounts[p.id]||0,reactions:counts,time:new Date(p.created_at).toLocaleDateString('ar')};
    }));
   }
-  if(li.error)console.warn('SANA legacy likes query:',li.error.message);
   if(fr.error)console.warn('SANA friend requests:',fr.error.message);else if(fr.data)setRequests(fr.data);
   if(pe.error)console.warn('SANA people:',pe.error.message);else if(pe.data)setPeople(pe.data);
   if(fo.error)console.warn('SANA follows:',fo.error.message);else if(fo.data)setFollowing(fo.data.map(x=>x.followed_id));
@@ -245,17 +238,17 @@ function AppContent(){
    if(postRows.error)throw postRows.error;
    const userMap=new Map([...(byName.data||[]),...(byUser.data||[])].map(u=>[u.id,u]));
    const rows=postRows.data||[],postUserIds=[...new Set(rows.map(p=>p.user_id))],postIds=rows.map(p=>p.id);
-   const [postProfiles,postLikes,postComments]=await Promise.all([
+   const [postProfiles,postReactions,postComments]=await Promise.all([
     postUserIds.length?supabase.from('profiles').select('id,display_name,username,avatar_url,verified_until').in('id',postUserIds):Promise.resolve({data:[],error:null}),
-    postIds.length?supabase.from('likes').select('post_id').in('post_id',postIds):Promise.resolve({data:[],error:null}),
+    postIds.length?supabase.from('post_reactions').select('post_id,reaction_type').in('post_id',postIds):Promise.resolve({data:[],error:null}),
     postIds.length?supabase.from('comments').select('post_id').in('post_id',postIds):Promise.resolve({data:[],error:null})
    ]);
    if(postProfiles.error)throw postProfiles.error;
-   if(postLikes.error)throw postLikes.error;
+   if(postReactions.error)throw postReactions.error;
    if(postComments.error)throw postComments.error;
    const profileMap=Object.fromEntries((postProfiles.data||[]).map(p=>[p.id,p]));
    const likeCounts={},commentCounts={};
-   for(const item of postLikes.data||[])likeCounts[item.post_id]=(likeCounts[item.post_id]||0)+1;
+   for(const item of postReactions.data||[])if(item.reaction_type==='like')likeCounts[item.post_id]=(likeCounts[item.post_id]||0)+1;
    for(const item of postComments.data||[])commentCounts[item.post_id]=(commentCounts[item.post_id]||0)+1;
    const foundPosts=rows.map(p=>{
     const author=profileMap[p.user_id]||{};
