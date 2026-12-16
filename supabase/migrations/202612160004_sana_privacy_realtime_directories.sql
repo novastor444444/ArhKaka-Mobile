@@ -67,6 +67,7 @@ for select to authenticated using (
   exists(select 1 from public.posts p where p.id=comments.post_id)
 );
 drop policy if exists "Users create own comments" on public.comments;
+drop policy if exists "Users create comments on visible posts" on public.comments;
 create policy "Users create comments on visible posts" on public.comments
 for insert to authenticated with check (
   user_id=(select auth.uid())
@@ -80,6 +81,8 @@ for select to authenticated using (
   exists(select 1 from public.posts p where p.id=likes.post_id)
 );
 drop policy if exists "Users manage own likes" on public.likes;
+drop policy if exists "Users like visible posts" on public.likes;
+drop policy if exists "Users remove own likes" on public.likes;
 create policy "Users like visible posts" on public.likes
 for insert to authenticated with check (
   user_id=(select auth.uid())
