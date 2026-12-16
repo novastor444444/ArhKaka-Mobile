@@ -223,19 +223,40 @@ function AppContent(){
   await supabase.from('conversations').update({last_message_at:new Date().toISOString()}).eq('id',activeConversation.id);
  }
  async function runSearch(){
-  const term=searchTerm.trim();if(!term)return;
+  const term=searchTerm.trim();
+  if(!term){Alert.alert('البحث','اكتب اسماً أو كلمة للبحث أولاً.');return;}
   if(!supabase||!session){Alert.alert('يلزم تسجيل الدخول');return;}
-  setSearching(true);
+  setSearching(true);setSearchResults({users:[],posts:[]});
   try{
-   const [byName,byUser,pr]=await Promise.all([
-    supabase.from('profiles').select('id,display_name,username').neq('id',session.user.id).ilike('display_name','%'+term+'%').limit(30),
-    supabase.from('profiles').select('id,display_name,username').neq('id',session.user.id).ilike('username','%'+term+'%').limit(30),
-    supabase.from('posts').select('id,user_id,body,created_at,profiles(display_name,username),likes(count),comments(count)').ilike('body','%'+term+'%').order('created_at',{ascending:false}).limit(30)
+   // Run independent queries instead of fragile embedded PostgREST joins.
+   const [byName,byUser,postRows]=await Promise.all([
+    supabase.from('profiles').select('id,display_name,username,avatar_url').neq('id',session.user.id).ilike('display_name','%'+term+'%').limit(30),
+    supabase.from('profiles').select('id,display_name,username,avatar_url').neq('id',session.user.id).ilike('username','%'+term+'%').limit(30),
+    supabase.from('posts').select('id,user_id,body,created_at').ilike('body','%'+term+'%').order('created_at',{ascending:false}).limit(30)
    ]);
-   if(byName.error)throw byName.error;if(byUser.error)throw byUser.error;if(pr.error)throw pr.error;
+   if(byName.error)throw byName.error;
+   if(byUser.error)throw byUser.error;
+   if(postRows.error)throw postRows.error;
    const userMap=new Map([...(byName.data||[]),...(byUser.data||[])].map(u=>[u.id,u]));
-   setSearchResults({users:[...userMap.values()],posts:(pr.data||[]).map(p=>({id:p.id,user_id:p.user_id,name:p.profiles?.display_name||'عضو سَنا سودان',handle:p.profiles?.username?'@'+p.profiles.username:'',body:p.body,media:[],likes:p.likes?.[0]?.count||0,comments:p.comments?.[0]?.count||0,time:new Date(p.created_at).toLocaleDateString('ar')}))});
-  }catch(e){Alert.alert('تعذر البحث',e.message||'تحقق من الاتصال وحاول مرة أخرى.');}
+   const rows=postRows.data||[],postUserIds=[...new Set(rows.map(p=>p.user_id))],postIds=rows.map(p=>p.id);
+   const [postProfiles,postLikes,postComments]=await Promise.all([
+    postUserIds.length?supabase.from('profiles').select('id,display_name,username,avatar_url').in('id',postUserIds):Promise.resolve({data:[],error:null}),
+    postIds.length?supabase.from('likes').select('post_id').in('post_id',postIds):Promise.resolve({data:[],error:null}),
+    postIds.length?supabase.from('comments').select('post_id').in('post_id',postIds):Promise.resolve({data:[],error:null})
+   ]);
+   if(postProfiles.error)throw postProfiles.error;
+   if(postLikes.error)throw postLikes.error;
+   if(postComments.error)throw postComments.error;
+   const profileMap=Object.fromEntries((postProfiles.data||[]).map(p=>[p.id,p]));
+   const likeCounts={},commentCounts={};
+   for(const item of postLikes.data||[])likeCounts[item.post_id]=(likeCounts[item.post_id]||0)+1;
+   for(const item of postComments.data||[])commentCounts[item.post_id]=(commentCounts[item.post_id]||0)+1;
+   const foundPosts=rows.map(p=>{
+    const author=profileMap[p.user_id]||{};
+    return {id:p.id,user_id:p.user_id,name:author.display_name||'عضو سَنا سودان',handle:author.username?'@'+author.username:'',avatar_url:author.avatar_url||null,body:p.body,media:[],likes:likeCounts[p.id]||0,comments:commentCounts[p.id]||0,time:new Date(p.created_at).toLocaleDateString('ar')};
+   });
+   setSearchResults({users:[...userMap.values()],posts:foundPosts});
+  }catch(e){console.warn('SANA search:',e?.message||e);Alert.alert('تعذر البحث',e?.message||'تحقق من الاتصال وحاول مرة أخرى.');}
   finally{setSearching(false);}
  }
  async function markNotificationRead(n){
