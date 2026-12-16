@@ -48,9 +48,10 @@ jobs:
           node -e "const fs=require('fs');try{const d=JSON.parse(fs.readFileSync('/tmp/expo-autolinking.json','utf8'));console.log(JSON.stringify((d.modules||[]).map((m,i)=>({index:i,name:m.packageName,version:m.packageVersion,projects:m.projects})),null,2));}catch(e){console.log(fs.readFileSync('/tmp/expo-autolinking.json','utf8'));}"
       - name: Build release APK
         working-directory: android
+        timeout-minutes: 25
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease
+          ./gradlew --no-daemon --stacktrace --console=plain assembleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: Sana-Sudan-Android-APK
