@@ -124,6 +124,11 @@ drop trigger if exists sana_group_owner_member on public.groups;
 create trigger sana_group_owner_member after insert on public.groups
 for each row execute function public.sana_add_directory_owner();
 
+insert into public.page_members(page_id,user_id)
+select id,owner_id from public.pages on conflict do nothing;
+insert into public.group_members(group_id,user_id)
+select id,owner_id from public.groups on conflict do nothing;
+
 grant select,insert,delete on public.page_members,public.group_members to authenticated;
 
 -- Enable Supabase Realtime for messages and in-app notifications.
