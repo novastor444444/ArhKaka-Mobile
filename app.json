@@ -2,7 +2,7 @@
   "expo": {
     "name": "سَنا سودان",
     "slug": "sana-sudan",
-    "version": "1.2.4",
+    "version": "1.2.5",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
@@ -11,7 +11,7 @@
     },
     "android": {
       "package": "com.arhkaka.social",
-      "versionCode": 124,
+      "versionCode": 125,
       "adaptiveIcon": {
         "backgroundColor": "#071B49",
         "foregroundImage": "./assets/sana-icon.png"
