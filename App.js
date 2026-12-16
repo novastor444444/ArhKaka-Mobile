@@ -80,7 +80,7 @@ export default function App(){
    supabase.from('pages').select('id,title,description,owner_id,created_at,is_public').order('created_at',{ascending:false}).limit(50),
    supabase.from('groups').select('id,name,description,owner_id,created_at,is_public').order('created_at',{ascending:false}).limit(50)
   ]);
-  if(pr.error)console.warn('SANA profile load:',pr.error.message);
+  if(pr.error)console.warn('SANA profile load:',pr.error.message);else if(pr.data){setProfile(pr.data);setEditName(pr.data.display_name||'');setEditBio(pr.data.bio||'');}
   if(po.error){
    console.error('SANA feed load:',po.error.message);
    Alert.alert('تعذر تحميل المنشورات',po.error.message+' — تحقق من اتصال قاعدة البيانات وسياسات قراءة المنشورات.');
