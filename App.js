@@ -152,7 +152,11 @@ function AppContent(){
     const author=storyProfileMap[story.user_id];
     return {...story,url:signed.data.signedUrl,name:author?.display_name||'عضو سَنا سودان',avatar_url:author?.avatar_url||null};
    }));
-   setStories(readyStories.filter(Boolean));
+   setStories(current=>{
+    const keep=new Map(current.filter(item=>!item.expires_at||new Date(item.expires_at)>new Date()).map(item=>[item.id,item]));
+    for(const item of readyStories.filter(Boolean))keep.set(item.id,item);
+    return [...keep.values()].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+   });
   }
   if(cm.error)console.warn('SANA conversation memberships:',cm.error.message);
   if(cm.data?.length){
