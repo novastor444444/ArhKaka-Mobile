@@ -1,7 +1,8 @@
--- SANA SUDAN: consolidated setup for administrator access, stories/reactions, saved posts, and profile photos.
--- If the administrator account uses a different email, replace safwan.almustafa@gmail.com in the bootstrap trigger below before running.
+-- SANA SUDAN consolidated database setup. Run once in Supabase SQL Editor.
 begin;
 
+-- SANA SUDAN: consolidated setup for administrator access, stories/reactions, saved posts, and profile photos.
+-- If the administrator account uses a different email, replace safwan.almustafa@gmail.com in the bootstrap trigger below before running.
 -- SANA SUDAN: secure administrator bootstrap and moderation RPCs.
 -- The administrator is granted by matching the verified auth account email.
 create table if not exists public.sana_admins (
@@ -82,8 +83,6 @@ grant execute on function public.admin_delete_post(uuid) to authenticated;
 
 
 -- SANA SUDAN engagement repair: stories visibility and one source of truth for reactions.
-begin;
-
 -- Stories table and authenticated access.
 create table if not exists public.stories (
   id uuid primary key default gen_random_uuid(),
@@ -190,8 +189,6 @@ begin
 end $$;
 
 -- SANA SUDAN 1.3.1: saved-post persistence and public profile images.
-begin;
-
 create table if not exists public.saved_posts (
   user_id uuid not null references public.profiles(id) on delete cascade,
   post_id uuid not null references public.posts(id) on delete cascade,
@@ -243,5 +240,6 @@ for delete to authenticated using (
   bucket_id = 'sana-avatars'
   and (storage.foldername(name))[1] = (select auth.uid())::text
 );
+
 
 commit;
