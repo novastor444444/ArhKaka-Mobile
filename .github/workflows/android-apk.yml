@@ -37,6 +37,8 @@ jobs:
           sudo apt-get install -y imagemagick librsvg2-bin
       - name: Render app icon
         run: rsvg-convert -w 1024 -h 1024 assets/sana-icon.svg -o assets/sana-icon.png
+      - name: Render cinematic splash artwork
+        run: rsvg-convert -w 1080 -h 1920 assets/sana-splash.svg -o assets/sana-splash.png
       - run: npx expo prebuild --platform android --no-install
       - name: Validate Android JavaScript bundle
         run: npx expo export --platform android --output-dir dist-check
