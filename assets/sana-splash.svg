@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
+<defs>
+ <radialGradient id="space" cx="50%" cy="38%" r="72%"><stop stop-color="#174E9B"/><stop offset=".46" stop-color="#081D49"/><stop offset="1" stop-color="#02091F"/></radialGradient>
+ <radialGradient id="ocean" cx="32%" cy="25%"><stop stop-color="#75E4FF"/><stop offset=".22" stop-color="#2C9DEB"/><stop offset=".58" stop-color="#1260B8"/><stop offset="1" stop-color="#031638"/></radialGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF8B5"/><stop offset=".28" stop-color="#F5D36C"/><stop offset=".58" stop-color="#B97813"/><stop offset=".82" stop-color="#FFEAA0"/><stop offset="1" stop-color="#A66B08"/></linearGradient>
+ <linearGradient id="city" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#173B70"/><stop offset="1" stop-color="#030B21"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#64DFFF" stop-opacity=".65"/><stop offset="1" stop-color="#64DFFF" stop-opacity="0"/></radialGradient>
+ <filter id="soft"><feGaussianBlur stdDeviation="28"/></filter>
+ <filter id="shine"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <clipPath id="planet"><circle cx="540" cy="765" r="410"/></clipPath>
+ <clipPath id="sudan"><path d="M566 520l102 15 49 67-11 83-34 59-48 74-71 21-62-44-23-85 11-88 35-73z"/></clipPath>
+</defs>
+<rect width="1080" height="1920" fill="url(#space)"/>
+<ellipse cx="540" cy="760" rx="520" ry="570" fill="url(#glow)" opacity=".5" filter="url(#soft)"/>
+<g fill="#D7EDFF">
+ <circle cx="93" cy="160" r="3"/><circle cx="220" cy="310" r="2"/><circle cx="870" cy="180" r="3"/><circle cx="965" cy="420" r="2"/><circle cx="135" cy="680" r="2"/><circle cx="900" cy="710" r="3"/><circle cx="80" cy="1010" r="2"/><circle cx="990" cy="1120" r="2"/><circle cx="260" cy="1160" r="3"/><circle cx="780" cy="1260" r="2"/><circle cx="170" cy="1420" r="2"/><circle cx="920" cy="1480" r="3"/>
+</g>
+<g opacity=".55" fill="none" stroke="#4CBFFF"><path d="M-100 530Q540 -50 1180 530" stroke-width="3"/><path d="M-120 1040Q540 1530 1200 1040" stroke-width="2"/><path d="M70 270Q540 -60 1010 270" stroke-width="1"/></g>
+<circle cx="540" cy="765" r="425" fill="#0A9BDF" opacity=".23" filter="url(#soft)"/>
+<circle cx="540" cy="765" r="410" fill="url(#ocean)" stroke="#91E9FF" stroke-width="13" filter="url(#shine)"/>
+<g clip-path="url(#planet)">
+ <path d="M270 450l75-92 115-28 68 38 7 74-66 42-25 70-87 18-65 81-66-27-38-94z" fill="#C7BD8B" opacity=".94"/>
+ <path d="M555 370l91-58 118 28 83 84-25 82-82 31-35 82-85 17-57-62-45-104z" fill="#D3C49A"/>
+ <path d="M412 735l73-56 71 31 42 97-18 123-61 95-77-58-44-111z" fill="#C9B98A"/>
+ <path d="M720 765l70-45 70 32 38 86-47 65-81-12-45-56z" fill="#BDAE7F"/>
+ <path d="M180 865q170-80 360 5t390 0" fill="none" stroke="#A9E9FF" stroke-width="15" opacity=".18"/>
+ <g clip-path="url(#sudan)">
+  <rect x="450" y="500" width="330" height="360" fill="#D71920"/>
+  <rect x="450" y="620" width="330" height="120" fill="#FFFFFF"/>
+  <rect x="450" y="740" width="330" height="140" fill="#050505"/>
+  <path d="M450 500L600 680L450 860Z" fill="#007A3D"/>
+ </g>
+ <path d="M566 520l102 15 49 67-11 83-34 59-48 74-71 21-62-44-23-85 11-88 35-73z" fill="none" stroke="#FFF5C8" stroke-width="13" stroke-linejoin="round" filter="url(#shine)"/>
+</g>
+<ellipse cx="540" cy="830" rx="500" ry="175" transform="rotate(-16 540 830)" fill="none" stroke="url(#gold)" stroke-width="32" filter="url(#shine)"/>
+<ellipse cx="540" cy="830" rx="470" ry="157" transform="rotate(-16 540 830)" fill="none" stroke="#FFF0A5" stroke-opacity=".35" stroke-width="4"/>
+<g fill="url(#gold)" opacity=".95"><circle cx="110" cy="900" r="15"/><circle cx="957" cy="750" r="11"/><circle cx="840" cy="1130" r="7"/><circle cx="220" cy="1120" r="8"/></g>
+<path d="M0 1550Q170 1490 340 1540T700 1520T1080 1540V1920H0Z" fill="url(#city)"/>
+<g fill="#07152E" stroke="#D5A94A" stroke-opacity=".48" stroke-width="4">
+ <path d="M0 1690h90v-190h38v190h50v-270h62v270h48v-145h42v145h50v-310h72v310h50v-190h50v190h45v-255h65v255h52v-165h48v165h60v-285h62v285h52v-205h50v205h80v230H0z"/>
+ <path d="M460 1510l80-120 80 120z" fill="#0B2348"/><path d="M510 1510v-160h60v160z" fill="#0B2348"/>
+</g>
+<g fill="#F6D477" opacity=".7"><path d="M112 1560h12v20h-12zM220 1460h12v20h-12zM390 1580h12v20h-12zM610 1540h12v20h-12zM790 1510h12v20h-12zM940 1570h12v20h-12z"/></g>
+<path d="M0 1795Q250 1730 500 1790T1080 1775V1920H0Z" fill="#02091B" opacity=".8"/>
+<path d="M150 1840Q540 1770 930 1840" fill="none" stroke="url(#gold)" stroke-width="7" opacity=".7"/>
+</svg>
