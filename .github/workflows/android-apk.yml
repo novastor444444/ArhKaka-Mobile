@@ -18,6 +18,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     env:
       EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
       EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
@@ -40,8 +41,7 @@ jobs:
       - name: Render cinematic splash artwork
         run: rsvg-convert -w 1080 -h 1920 assets/sana-splash.svg -o assets/sana-splash.png
       - run: npx expo prebuild --platform android --no-install
-      - name: Validate Android JavaScript bundle
-        run: npx expo export --platform android --output-dir dist-check
+      # The Android Gradle release task bundles the JS itself; avoid a duplicate export here.
       - name: Inspect Expo Android module metadata
         run: |
           npx expo-modules-autolinking resolve --platform android > /tmp/expo-autolinking.json || true
