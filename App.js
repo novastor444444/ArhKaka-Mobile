@@ -65,7 +65,7 @@ export default function App(){
   const uid=session.user.id;
   const adminCheck=await supabase.rpc('is_sana_admin');
   setIsAdmin(!adminCheck.error && adminCheck.data===true);
-  const [pr,po,li,fr,pe,fo,sv,cm,nr,pg,gr]=await Promise.all([
+  const [pr,po,li,fr,pe,fo,sv,cm,nr,pg,gr,st]=await Promise.all([
    supabase.from('profiles').select('*').eq('id',uid).maybeSingle(),
    // Fetch posts without embedded relationships so a missing/ambiguous join
    // cannot silently make the entire home feed disappear.
