@@ -5,6 +5,25 @@ begin;
 -- The RLS policy still limits each administrator to their own grant row.
 grant select on public.sana_admins to authenticated;
 
+-- Keep the legacy admin console policies in sync with the new verified owner
+-- grant, so the same authorized owner can manage feedback, pages, groups,
+-- and application settings without creating a second administrator identity.
+create or replace function public.is_arhkaka_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select
+    exists (select 1 from public.admin_roles ar where ar.user_id = (select auth.uid()))
+    or exists (select 1 from public.sana_admins sa where sa.user_id = (select auth.uid()));
+$;
+revoke all on function public.is_arhkaka_admin() from public;
+grant execute on function public.is_arhkaka_admin() to authenticated;
+
+grant select, insert, update on public.user_feedback to authenticated;
+
 -- Administrators may inspect all posts, including non-public posts, in the
 -- moderation console. Ordinary users retain the existing audience policies.
 drop policy if exists "SANA admins read all posts" on public.posts;
