@@ -58,6 +58,57 @@ for select to authenticated using (
   )
 );
 
+-- Comments, likes and reactions inherit post visibility too; otherwise their
+-- standalone tables could leak activity attached to a private post.
+drop policy if exists "Comments readable by signed-in users" on public.comments;
+drop policy if exists "SANA comments follow post visibility" on public.comments;
+create policy "SANA comments follow post visibility" on public.comments
+for select to authenticated using (
+  exists(select 1 from public.posts p where p.id=comments.post_id)
+);
+drop policy if exists "Users create own comments" on public.comments;
+create policy "Users create comments on visible posts" on public.comments
+for insert to authenticated with check (
+  user_id=(select auth.uid())
+  and exists(select 1 from public.posts p where p.id=comments.post_id)
+);
+
+drop policy if exists "Likes readable by signed-in users" on public.likes;
+drop policy if exists "SANA likes follow post visibility" on public.likes;
+create policy "SANA likes follow post visibility" on public.likes
+for select to authenticated using (
+  exists(select 1 from public.posts p where p.id=likes.post_id)
+);
+drop policy if exists "Users manage own likes" on public.likes;
+create policy "Users like visible posts" on public.likes
+for insert to authenticated with check (
+  user_id=(select auth.uid())
+  and exists(select 1 from public.posts p where p.id=likes.post_id)
+);
+create policy "Users remove own likes" on public.likes
+for delete to authenticated using (user_id=(select auth.uid()));
+
+drop policy if exists "Visible post reactions are readable" on public.post_reactions;
+create policy "Visible post reactions are readable" on public.post_reactions
+for select to authenticated using (
+  exists(select 1 from public.posts p where p.id=post_reactions.post_id)
+);
+drop policy if exists "Users add their own post reactions" on public.post_reactions;
+create policy "Users add reactions to visible posts" on public.post_reactions
+for insert to authenticated with check (
+  user_id=(select auth.uid())
+  and exists(select 1 from public.posts p where p.id=post_reactions.post_id)
+);
+drop policy if exists "Users update their own post reactions" on public.post_reactions;
+create policy "Users update reactions on visible posts" on public.post_reactions
+for update to authenticated using (
+  user_id=(select auth.uid())
+  and exists(select 1 from public.posts p where p.id=post_reactions.post_id)
+) with check (
+  user_id=(select auth.uid())
+  and exists(select 1 from public.posts p where p.id=post_reactions.post_id)
+);
+
 -- Page and group membership is stored as real account relationships.
 create table if not exists public.page_members (
   page_id uuid not null references public.pages(id) on delete cascade,
